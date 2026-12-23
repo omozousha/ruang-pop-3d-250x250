@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model 3D Ruang POP 250 cm × 250 cm</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #fee9db;
+      color: #3a2321;
+      -webkit-font-smoothing: antialiased;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-panel {
+      background: rgba(255, 249, 244, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(154, 86, 40, 0.14);
+      box-shadow: 0 8px 24px rgba(92, 42, 34, 0.08);
+    }
+    .ctrl-btn {
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease;
+    }
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+    .ctrl-btn.active {
+      background-color: #c84f63;
+      color: #ffffff;
+      border-color: #c84f63;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Tampilan 3D interaktif ruang POP 250 cm kali 250 cm"></div>
+
+  <!-- Top-left trigger + compact title badge -->
+  <header class="fixed top-3 left-3 sm:top-4 sm:left-4 z-30 flex items-center gap-2 select-none max-w-[calc(100vw-24px)]">
+    <button id="btn-sidebar-toggle" type="button" aria-expanded="false" aria-controls="sidebar-panel" title="Tampilkan / sembunyikan menu kontrol"
+      class="glass-panel ctrl-btn rounded-xl w-10 h-10 flex items-center justify-center shrink-0 text-[#3a2321] hover:bg-[#f7dfd3] cursor-pointer">
+      <svg id="icon-menu-open" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <line x1="4" y1="6" x2="20" y2="6" />
+        <line x1="4" y1="12" x2="20" y2="12" />
+        <line x1="4" y1="18" x2="20" y2="18" />
+      </svg>
+      <svg id="icon-menu-close" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <line x1="6" y1="6" x2="18" y2="18" />
+        <line x1="18" y1="6" x2="6" y2="18" />
+      </svg>
+    </button>
+    <div class="glass-panel rounded-2xl px-3.5 py-2 min-w-0">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-[#e36478] shrink-0"></span>
+        <h1 class="text-xs sm:text-sm font-semibold tracking-tight text-[#3a2321] leading-none truncate">
+          Ruang POP 250 × 250 cm
+        </h1>
+      </div>
+      <p class="hidden sm:block text-[11px] text-[#7a524c] mt-1 leading-tight truncate">
+        Tembok 1–4 · 2 AC Gree · 3 Rack · Genset + Tatakan · UPS
+      </p>
+    </div>
+  </header>
+
+  <!-- Hint chip (top-right, desktop, hidden when inspector open) -->
+  <div id="hint-chip" class="hidden sm:flex fixed top-4 right-4 z-10 pointer-events-none select-none">
+    <div class="glass-panel rounded-full px-3.5 py-1.5 text-[11px] font-medium text-[#6f4a45]">
+      Klik item mana saja untuk detail · Seret untuk putar · Scroll zoom
+    </div>
+  </div>
+
+  <!-- Toast notification (top-center) -->
+  <div id="toast-banner" class="fixed top-16 sm:top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 max-w-[90vw]">
+    <div class="glass-panel rounded-full px-4 py-1.5 text-xs font-medium text-[#3a2321] shadow-md whitespace-nowrap overflow-hidden text-ellipsis" id="toast-text"></div>
+  </div>
+
+  <!-- Item Detail Inspector Card (top-right) -->
+  <aside id="info-card" class="fixed top-4 right-4 z-20 w-[290px] max-w-[calc(100vw-32px)] hidden" aria-label="Detail item 3D">
+    <div class="glass-panel rounded-2xl p-4 shadow-lg">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="ic-badge" class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#c84f63]/12 text-[#a8384c]">Item</span>
+          <h2 id="ic-title" class="text-sm font-bold text-[#3a2321] mt-1 leading-snug">Pilih Item</h2>
+        </div>
+        <button id="ic-close" type="button" class="w-6 h-6 rounded-full hover:bg-[#f2d6cb] flex items-center justify-center text-[#6f4a45] text-sm font-bold" title="Tutup detail">×</button>
+      </div>
+      <div class="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px]">
+        <div class="bg-white/60 rounded-lg px-2.5 py-1.5 border border-[#9a5628]/10">
+          <div class="text-[#8a655e] text-[10px]">Posisi</div>
+          <div id="ic-loc" class="font-semibold text-[#3a2321]">-</div>
+        </div>
+        <div class="bg-white/60 rounded-lg px-2.5 py-1.5 border border-[#9a5628]/10">
+          <div class="text-[#8a655e] text-[10px]">Dimensi</div>
+          <div id="ic-dim" class="font-semibold text-[#3a2321]">-</div>
+        </div>
+      </div>
+      <p id="ic-desc" class="text-[11.5px] text-[#5a3b36] leading-relaxed mt-2.5"></p>
+      <div id="ic-actions" class="mt-3 flex flex-wrap gap-1.5">
+        <button id="ic-focus" type="button" class="ctrl-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#c84f63] text-white hover:bg-[#b24154]">Fokus Kamera</button>
+        <button id="ic-extra" type="button" class="ctrl-btn hidden px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[#9a5628]/25 bg-white/75 text-[#3a2321] hover:bg-[#f7dfd3]"></button>
+      </div>
+      <div class="mt-3 pt-2.5 border-t border-[#9a5628]/12">
+        <div class="text-[10px] font-semibold text-[#8a655e] uppercase tracking-wider mb-1.5">Pilih Cepat Item</div>
+        <div id="ic-quick-list" class="flex flex-wrap gap-1"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Backdrop for mobile when sidebar is open -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-20 bg-[#3a2321]/20 backdrop-blur-[2px] opacity-0 pointer-events-none transition-opacity duration-200 sm:hidden"></div>
+
+  <!-- Collapsible Responsive Sidebar (default: HIDDEN via -translate-x-full) -->
+  <aside id="sidebar-panel" aria-label="Sidebar kontrol model 3D" aria-hidden="true"
+    class="fixed top-0 left-0 z-30 h-full w-[min(86vw,300px)] sm:w-[288px] -translate-x-full transition-transform duration-250 ease-out glass-panel border-r border-[#9a5628]/20 shadow-2xl flex flex-col">
+    <div class="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#9a5628]/14 shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#c84f63]"></span>
+        <span class="text-sm font-bold text-[#3a2321]">Kontrol Ruang POP</span>
+      </div>
+      <button id="btn-sidebar-close" type="button" class="ctrl-btn w-7 h-7 rounded-lg hover:bg-[#f2d6cb] flex items-center justify-center text-[#6f4a45] text-base font-bold" title="Tutup sidebar">×</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-4 py-3.5 space-y-4">
+      <!-- Section 1: Camera Views -->
+      <section>
+        <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[#8a655e] mb-2">Sudut Kamera</h3>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-view-iso" type="button" class="ctrl-btn active px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/15 bg-white/60 hover:bg-[#f7dfd3] text-[#4c2e2b]">Isometrik</button>
+          <button id="btn-view-front" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/15 bg-white/60 hover:bg-[#f7dfd3] text-[#4c2e2b]">Depan</button>
+          <button id="btn-view-top" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/15 bg-white/60 hover:bg-[#f7dfd3] text-[#4c2e2b]">Atas</button>
+          <button id="btn-view-outdoor" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/15 bg-white/60 hover:bg-[#f7dfd3] text-[#4c2e2b]">Outdoor</button>
+          <button id="btn-view-rack" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/15 bg-white/60 hover:bg-[#f7dfd3] text-[#4c2e2b]">Rack</button>
+          <button id="btn-view-genset" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/15 bg-white/60 hover:bg-[#f7dfd3] text-[#4c2e2b]">Genset</button>
+        </div>
+      </section>
+
+      <!-- Section 2: Layout & Stand Mode -->
+      <section class="pt-3 border-t border-[#9a5628]/12">
+        <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[#8a655e] mb-2">Tata Letak &amp; Dudukan</h3>
+        <label for="sel-layout" class="block text-[11px] font-medium text-[#6f4a45] mb-1">Pilihan Layout Rekomendasi</label>
+        <select id="sel-layout" aria-label="Pilih layout ruangan"
+          class="ctrl-btn w-full px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/25 bg-white/85 hover:bg-[#f7dfd3] text-[#4c2e2b] outline-none cursor-pointer">
+          <option value="1">Layout 1: Revisi (Saat Ini)</option>
+          <option value="2">Layout 2: Pendinginan Optimal</option>
+          <option value="3">Layout 3: Zona Power Letter-L</option>
+        </select>
+        <button id="btn-stand-mode" type="button"
+          class="ctrl-btn w-full mt-2 px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b]">
+          Dudukan: Per Unit
+        </button>
+      </section>
+
+      <!-- Section 3: Device & Display Controls -->
+      <section class="pt-3 border-t border-[#9a5628]/12">
+        <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[#8a655e] mb-2">Kontrol Perangkat &amp; Tampilan</h3>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-door" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b]">Buka Pintu</button>
+          <button id="btn-ac" type="button" class="ctrl-btn active px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/20 hover:bg-[#f7dfd3] text-[#4c2e2b]">AC: Nyala</button>
+          <button id="btn-dims" type="button" class="ctrl-btn active px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/20 hover:bg-[#f7dfd3] text-[#4c2e2b]">Ukuran</button>
+          <button id="btn-proj" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b]">Ortografik</button>
+        </div>
+        <button id="btn-reset" type="button"
+          class="ctrl-btn w-full mt-2 px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/15 bg-white/50 hover:bg-[#f7dfd3] text-[#6f4a45]">
+          Reset Kamera &amp; Proyeksi
+        </button>
+      </section>
+
+      <!-- Section 4: Sidebar Quick Info Hint -->
+      <section class="pt-3 border-t border-[#9a5628]/12 text-[11px] text-[#7a524c] leading-relaxed">
+        Klik langsung objek di ruang 3D (rack, AC, genset, baterai, termostat, CCTV, grounding, tray, atau pintu) untuk membuka kartu detail spesifikasi.
+      </section>
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      const container = document.getElementById('canvas-container');
+
+      // --- Room Dimensions (1 unit = 1 meter = 100 cm) ---
+      const ROOM_W = 2.50;
+      const ROOM_D = 2.50;
+      const WALL_H = 2.20;
+      const WALL_T = 0.10;
+      const FLOOR_T = 0.14;
+      const HX = ROOM_W / 2; // 1.25
+      const HZ = ROOM_D / 2; // 1.25
+      const wallExtZ = -HZ - WALL_T; // -1.35
+
+      // Door opening on right wall (z = -HZ)
+      const DOOR_W = 0.80;
+      const DOOR_H = 1.82;
+      const DOOR_CENTER_X = 0.56;
+      const DOOR_X_MIN = DOOR_CENTER_X - DOOR_W / 2; // 0.16
+      const DOOR_X_MAX = DOOR_CENTER_X + DOOR_W / 2; // 0.96
+
+      // --- Scene ---
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xfee9db);
+
+      // --- Cameras ---
+      const aspect = window.innerWidth / window.innerHeight;
+      const baseFrustum = 5.45;
+      const orthoCam = new THREE.OrthographicCamera(
+        (-baseFrustum * aspect) / 2,
+        (baseFrustum * aspect) / 2,
+        baseFrustum / 2,
+        -baseFrustum / 2,
+        0.1,
+        100
+      );
+      const perspCam = new THREE.PerspectiveCamera(34, aspect, 0.1, 100);
+      let isOrtho = true;
+      let activeCam = orthoCam;
+
+      // --- Renderer ---
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.LinearEncoding;
+      renderer.toneMapping = THREE.NoToneMapping;
+      container.appendChild(renderer.domElement);
+
+      // --- Lights (calibrated warm coral palette & crisp architectural shadows) ---
+      const hemiLight = new THREE.HemisphereLight(0xfff4ec, 0xb89a92, 0.56);
+      scene.add(hemiLight);
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.28);
+      scene.add(ambientLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff6f0, 0.65);
+      sunLight.position.set(-2.8, 5.0, 4.2);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 1.0;
+      sunLight.shadow.camera.far = 16;
+      const d = 3.4;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0004;
+      sunLight.shadow.normalBias = 0.015;
+      sunLight.target.position.set(0, 0, 0);
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      const fillLight = new THREE.DirectionalLight(0xfff0e6, 0.24);
+      fillLight.position.set(4, 2, -3);
+      scene.add(fillLight);
+
+      // --- Helper Functions ---
+      function createBox(w, h, d, mats, x, y, z, castShadow = true, receiveShadow = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = castShadow;
+        mesh.receiveShadow = receiveShadow;
+        return mesh;
+      }
+
+      function makeCanvasTex(w, h, drawFn) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        drawFn(ctx, w, h);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.LinearEncoding;
+        return tex;
+      }
+
+      // --- Shared Materials ---
+      const wallCoralInnerMat = new THREE.MeshStandardMaterial({ color: 0xf47a89, roughness: 0.92 });
+      const wallLeftShadowMat = new THREE.MeshStandardMaterial({ color: 0xd9596e, roughness: 0.92 });
+      const wallCapTopMat = new THREE.MeshStandardMaterial({ color: 0xc2c2c2, roughness: 0.88 });
+      const wallExteriorMat = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.92 });
+      const floorTopMat = new THREE.MeshStandardMaterial({ color: 0xa69a8e, roughness: 0.95 });
+      const floorSideMat = new THREE.MeshStandardMaterial({ color: 0x8f8f8f, roughness: 0.92 });
+      const floorSideLightMat = new THREE.MeshStandardMaterial({ color: 0x8a827a, roughness: 0.92 });
+
+      const woodMat = new THREE.MeshStandardMaterial({
+        map: makeCanvasTex(128, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#9a5426';
+          ctx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 40; i++) {
+            const x = (i * 3.4) % w;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(110,54,20,0.18)' : 'rgba(190,115,60,0.12)';
+            ctx.fillRect(x, 0, 1.8, h);
+          }
+        }),
+        color: 0xc27138,
+        roughness: 0.65,
+        metalness: 0.02
+      });
+      const woodDarkMat = new THREE.MeshStandardMaterial({ color: 0x7a3f1a, roughness: 0.72 });
+      const glassMat = new THREE.MeshStandardMaterial({
+        map: makeCanvasTex(256, 256, (ctx, w, h) => {
+          const grad = ctx.createLinearGradient(0, 0, w, h);
+          grad.addColorStop(0, '#c7e9fa');
+          grad.addColorStop(0.5, '#d9f2fc');
+          grad.addColorStop(1, '#bce3f7');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.beginPath();
+          ctx.moveTo(20, 150); ctx.lineTo(150, 20); ctx.lineTo(188, 20); ctx.lineTo(58, 150);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.beginPath();
+          ctx.moveTo(75, 235); ctx.lineTo(235, 75); ctx.lineTo(256, 75); ctx.lineTo(256, 98); ctx.lineTo(98, 256); ctx.lineTo(75, 256);
+          ctx.closePath(); ctx.fill();
+        }),
+        color: 0xffffff,
+        roughness: 0.12,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.86,
+        side: THREE.DoubleSide
+      });
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0x454545, roughness: 0.35, metalness: 0.75 });
+
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.56, metalness: 0.58 });
+      const standFootMat = new THREE.MeshStandardMaterial({ color: 0x1e2126, roughness: 0.62, metalness: 0.50 });
+
+      const acWhiteMat = new THREE.MeshStandardMaterial({ color: 0xd8dadf, roughness: 0.36, metalness: 0.04 });
+      const acBodyGrayMat = new THREE.MeshStandardMaterial({ color: 0xc2c5cc, roughness: 0.48, metalness: 0.08 });
+      const acDarkMat = new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.7, metalness: 0.2 });
+      const acSilverMat = new THREE.MeshStandardMaterial({ color: 0xaab0b8, roughness: 0.25, metalness: 0.78 });
+      const acPipeMat = new THREE.MeshStandardMaterial({ color: 0xcfcfd3, roughness: 0.75, metalness: 0.02 });
+      const acBracketMat = new THREE.MeshStandardMaterial({ color: 0x8d9299, roughness: 0.45, metalness: 0.65 });
+
+      const roomGroup = new THREE.Group();
+      scene.add(roomGroup);
+
+      // --- 1. FLOOR SLAB (250 cm x 250 cm interior) ---
+      const totalW = ROOM_W + WALL_T;
+      const totalD = ROOM_D + WALL_T;
+      roomGroup.add(createBox(
+        totalW, FLOOR_T, totalD,
+        [floorSideLightMat, floorSideMat, floorTopMat, floorSideMat, floorSideMat, floorSideLightMat],
+        -WALL_T / 2, -FLOOR_T / 2, -WALL_T / 2, false, true
+      ));
+
+      const floorBorder = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(ROOM_W, 0.002, ROOM_D)),
+        new THREE.LineBasicMaterial({ color: 0xb7aca0, transparent: true, opacity: 0.5 })
+      );
+      floorBorder.position.set(0, 0.001, 0);
+      roomGroup.add(floorBorder);
+
+      // --- 2. LEFT WALL (solid, no windows) ---
+      roomGroup.add(createBox(
+        WALL_T, WALL_H, totalD,
+        [wallLeftShadowMat, wallExteriorMat, wallCapTopMat, wallExteriorMat, wallExteriorMat, wallExteriorMat],
+        -HX - WALL_T / 2, WALL_H / 2, -WALL_T / 2, true, true
+      ));
+
+      // --- 3. RIGHT WALL (with door opening) ---
+      const rightWallMats = [wallExteriorMat, wallExteriorMat, wallCapTopMat, wallExteriorMat, wallCoralInnerMat, wallExteriorMat];
+      const rwLeftW = DOOR_X_MIN - (-HX);
+      roomGroup.add(createBox(rwLeftW, WALL_H, WALL_T, rightWallMats, -HX + rwLeftW / 2, WALL_H / 2, -HZ - WALL_T / 2, true, true));
+      const rwRightW = HX - DOOR_X_MAX;
+      roomGroup.add(createBox(rwRightW, WALL_H, WALL_T, rightWallMats, DOOR_X_MAX + rwRightW / 2, WALL_H / 2, -HZ - WALL_T / 2, true, true));
+      const rwTopH = WALL_H - DOOR_H;
+      roomGroup.add(createBox(DOOR_W, rwTopH, WALL_T, rightWallMats, DOOR_CENTER_X, DOOR_H + rwTopH / 2, -HZ - WALL_T / 2, true, true));
+
+      // --- 4. WOODEN GLASS DOOR ---
+      const frameThick = 0.065;
+      const frameDepth = WALL_T + 0.036;
+      const frameZ = -HZ - WALL_T / 2;
+      roomGroup.add(createBox(frameThick, DOOR_H + frameThick, frameDepth, woodMat, DOOR_X_MIN + frameThick / 2, (DOOR_H + frameThick) / 2, frameZ));
+      roomGroup.add(createBox(frameThick, DOOR_H + frameThick, frameDepth, woodMat, DOOR_X_MAX - frameThick / 2, (DOOR_H + frameThick) / 2, frameZ));
+      roomGroup.add(createBox(DOOR_W, frameThick, frameDepth, woodMat, DOOR_CENTER_X, DOOR_H + frameThick / 2, frameZ));
+      const innerJambThick = 0.025;
+      roomGroup.add(createBox(innerJambThick, DOOR_H, frameDepth - 0.02, woodDarkMat, DOOR_X_MIN + frameThick + innerJambThick / 2 - 0.015, DOOR_H / 2, frameZ));
+      roomGroup.add(createBox(innerJambThick, DOOR_H, frameDepth - 0.02, woodDarkMat, DOOR_X_MAX - frameThick - innerJambThick / 2 + 0.015, DOOR_H / 2, frameZ));
+
+      const leafClearW = DOOR_W - frameThick * 2 + 0.01;
+      const leafClearH = DOOR_H - 0.005;
+      const leafThick = 0.044;
+      const stileW = 0.075;
+      const topRailH = 0.08;
+      const midRailH = 0.075;
+      const botRailH = 0.095;
+      const midRailY = leafClearH * 0.37;
+
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(DOOR_X_MIN + frameThick - 0.005, 0, frameZ + 0.012);
+      roomGroup.add(doorPivot);
+      const doorLeaf = new THREE.Group();
+      doorPivot.add(doorLeaf);
+
+      doorLeaf.add(createBox(stileW, leafClearH, leafThick, woodMat, stileW / 2, leafClearH / 2, 0));
+      doorLeaf.add(createBox(stileW, leafClearH, leafThick, woodMat, leafClearW - stileW / 2, leafClearH / 2, 0));
+      const innerGlassW = leafClearW - stileW * 2;
+      doorLeaf.add(createBox(innerGlassW, botRailH, leafThick, woodMat, leafClearW / 2, botRailH / 2, 0));
+      doorLeaf.add(createBox(innerGlassW, midRailH, leafThick, woodMat, leafClearW / 2, midRailY, 0));
+      doorLeaf.add(createBox(innerGlassW, topRailH, leafThick, woodMat, leafClearW / 2, leafClearH - topRailH / 2, 0));
+
+      const lowerGlassH = (midRailY - midRailH / 2) - botRailH;
+      const lowerGlass = new THREE.Mesh(new THREE.PlaneGeometry(innerGlassW + 0.01, lowerGlassH + 0.01), glassMat);
+      lowerGlass.position.set(leafClearW / 2, botRailH + lowerGlassH / 2, 0);
+      doorLeaf.add(lowerGlass);
+
+      const upperGlassH = (leafClearH - topRailH) - (midRailY + midRailH / 2);
+      const upperGlass = new THREE.Mesh(new THREE.PlaneGeometry(innerGlassW + 0.01, upperGlassH + 0.01), glassMat);
+      upperGlass.position.set(leafClearW / 2, (midRailY + midRailH / 2) + upperGlassH / 2, 0);
+      doorLeaf.add(upperGlass);
+
+      const handleX = leafClearW - stileW / 2;
+      const handleY = midRailY + 0.02;
+      [-1, 1].forEach((side) => {
+        doorLeaf.add(createBox(0.024, 0.22, 0.008, handleMat, handleX, handleY, side * (leafThick / 2 + 0.004), false, false));
+        doorLeaf.add(createBox(0.016, 0.16, 0.016, handleMat, handleX, handleY, side * (leafThick / 2 + 0.02), true, false));
+      });
+
+      const doorHitMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(leafClearW, leafClearH, 0.12),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      doorHitMesh.position.set(leafClearW / 2, leafClearH / 2, 0);
+      doorLeaf.add(doorHitMesh);
+
+      // --- HELPER: Black Steel Slatted Stand (Tatakan Besi Hollow) ---
+      function createSteelStand(widthZ, depthX, heightY) {
+        const g = new THREE.Group();
+        const LEG_S = 0.040;
+        const FOOT_S = 0.064;
+        const FOOT_H = 0.022;
+        const BEAM_H = 0.040;
+        const BEAM_T = 0.032;
+
+        [-depthX / 2 + LEG_S / 2, depthX / 2 - LEG_S / 2].forEach((lx) => {
+          [-widthZ / 2 + LEG_S / 2, widthZ / 2 - LEG_S / 2].forEach((lz) => {
+            g.add(createBox(FOOT_S, FOOT_H, FOOT_S, standFootMat, lx, FOOT_H / 2, lz, true, true));
+            g.add(createBox(LEG_S, heightY - FOOT_H, LEG_S, standMat, lx, FOOT_H + (heightY - FOOT_H) / 2, lz, true, true));
+          });
+        });
+
+        const apronY = heightY - BEAM_H / 2;
+        g.add(createBox(BEAM_T, BEAM_H, widthZ, standMat, depthX / 2 - BEAM_T / 2, apronY, 0, true, true));
+        g.add(createBox(BEAM_T, BEAM_H, widthZ, standMat, -depthX / 2 + BEAM_T / 2, apronY, 0, true, true));
+        g.add(createBox(depthX - BEAM_T * 2, BEAM_H, BEAM_T, standMat, 0, apronY, -widthZ / 2 + BEAM_T / 2, true, true));
+        g.add(createBox(depthX - BEAM_T * 2, BEAM_H, BEAM_T, standMat, 0, apronY, widthZ / 2 - BEAM_T / 2, true, true));
+
+        const slatCount = 8;
+        const slatClearW = widthZ - BEAM_T * 2;
+        const slatStep = slatClearW / slatCount;
+        for (let i = 0; i < slatCount; i++) {
+          const sz = -slatClearW / 2 + slatStep * (i + 0.5);
+          g.add(createBox(depthX - BEAM_T * 2, 0.016, 0.042, standMat, 0, heightY - 0.008, sz, true, true));
+        }
+        return g;
+      }
+
+      // --- 5. DUAL AC SPLIT GREE (side by side on RIGHT wall left of door; outdoor units STACKED vertically!) ---
+      const greeIndoorLogoTex = makeCanvasTex(512, 160, (ctx) => {
+        ctx.fillStyle = '#4c535e';
+        ctx.beginPath(); ctx.arc(198, 92, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(196, 94, 7, Math.PI * 0.8, Math.PI * 1.9); ctx.stroke();
+        ctx.fillStyle = '#535a65'; ctx.font = 'italic 700 30px Inter, sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('GREE', 218, 94);
+      });
+
+      const greeOutdoorLogoTex = makeCanvasTex(256, 256, (ctx) => {
+        const cx = 128, cy = 96, r = 46;
+        ctx.fillStyle = '#004ea2';
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f26522';
+        ctx.beginPath(); ctx.arc(cx + 8, cy - 10, r * 0.68, -0.4, 1.35); ctx.lineTo(cx + 8, cy - 10); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(cx - 4, cy + 4, r * 0.56, Math.PI * 0.85, Math.PI * 1.9); ctx.stroke();
+        ctx.fillStyle = '#004ea2'; ctx.font = 'italic 800 54px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('GREE', 128, 178);
+      });
+
+      const fanGrilleTex = makeCanvasTex(512, 512, (ctx) => {
+        const cx = 256, cy = 256;
+        ctx.strokeStyle = '#dfe2e6'; ctx.lineWidth = 5;
+        for (let r = 34; r <= 238; r += 20) {
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32);
+          ctx.lineTo(cx + Math.cos(a) * 244, cy + Math.sin(a) * 244);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#d4d8de'; ctx.lineWidth = 18;
+        ctx.beginPath(); ctx.arc(cx, cy, 246, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#dfe2e6';
+        ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const acDisplayTex = makeCanvasTex(128, 64, (ctx) => {
+        ctx.fillStyle = '#6ad8ff';
+        ctx.font = '700 38px Inter, monospace';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('24°', 64, 34);
+      });
+
+      const acLouvers = [];
+      const acDisplays = [];
+      const acAirflows = [];
+      const acAirflowRibbons = [];
+      const acFanRotors = [];
+      const acHitBoxes = [];
+
+      function createIndoorAC(posX, posY, width) {
+        const g = new THREE.Group();
+        g.position.set(posX, posY, -HZ + 0.002);
+        g.rotation.y = -Math.PI / 2;
+        roomGroup.add(g);
+
+        const IN_H = 0.24;
+        const IN_D = 0.18;
+        const shape = new THREE.Shape();
+        shape.moveTo(0, -IN_H / 2);
+        shape.lineTo(IN_D - 0.05, -IN_H / 2);
+        shape.quadraticCurveTo(IN_D, -IN_H / 2 + 0.015, IN_D, -IN_H / 2 + 0.06);
+        shape.lineTo(IN_D, IN_H / 2 - 0.03);
+        shape.quadraticCurveTo(IN_D, IN_H / 2, IN_D - 0.035, IN_H / 2);
+        shape.lineTo(0, IN_H / 2);
+        shape.closePath();
+
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.005, bevelSegments: 3 });
+        geo.translate(0, 0, -width / 2);
+        const body = new THREE.Mesh(geo, acWhiteMat);
+        body.castShadow = true; body.receiveShadow = true;
+        g.add(body);
+
+        for (let i = -2; i <= 2; i++) {
+          g.add(createBox(0.08, 0.006, 0.075, acBodyGrayMat, 0.07, IN_H / 2 + 0.007, i * 0.10, false, false));
+        }
+        g.add(createBox(0.008, 0.011, width - 0.01, acSilverMat, IN_D + 0.005, -IN_H / 2 + 0.064, 0, false, false));
+        g.add(createBox(0.045, 0.035, width - 0.07, acDarkMat, IN_D - 0.036, -IN_H / 2 + 0.025, 0, false, false));
+
+        const lPivot = new THREE.Group();
+        lPivot.position.set(IN_D - 0.02, -IN_H / 2 + 0.045, 0);
+        g.add(lPivot);
+        const blade = createBox(0.048, 0.011, width - 0.05, acWhiteMat, -0.006, -0.018, 0, false, false);
+        blade.rotation.z = 0.72;
+        lPivot.add(blade);
+        acLouvers.push(lPivot);
+
+        const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.046), new THREE.MeshBasicMaterial({ map: greeIndoorLogoTex, transparent: true }));
+        logo.rotation.y = Math.PI / 2;
+        logo.position.set(IN_D + 0.008, 0.010, 0);
+        g.add(logo);
+
+        const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.036), new THREE.MeshBasicMaterial({ map: acDisplayTex, transparent: true, opacity: 0.95 }));
+        disp.rotation.y = Math.PI / 2;
+        disp.position.set(IN_D + 0.008, 0.014, -width * 0.30);
+        g.add(disp);
+        acDisplays.push(disp);
+
+        const afGroup = new THREE.Group();
+        afGroup.position.set(IN_D + 0.02, -IN_H / 2 + 0.018, 0);
+        g.add(afGroup);
+        acAirflows.push(afGroup);
+        for (let i = 0; i < 3; i++) {
+          const zPos = -width * 0.25 + i * (width * 0.25);
+          const curve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(0, 0, zPos),
+            new THREE.Vector3(0.28, -0.18, zPos),
+            new THREE.Vector3(0.66, -0.48, zPos)
+          );
+          const mat = new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.34 });
+          afGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.0055, 6, false), mat));
+          acAirflowRibbons.push({ mat, phase: i * 1.4 + posX });
+        }
+
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(IN_D + 0.06, IN_H + 0.06, width + 0.04), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(IN_D / 2, 0, 0);
+        g.add(hit);
+        acHitBoxes.push(hit);
+        return g;
+      }
+
+      function createOutdoorAC(posX, posY) {
+        const OUT_W = 0.72, OUT_H = 0.48, OUT_D = 0.26;
+        const g = new THREE.Group();
+        g.position.set(posX, posY, wallExtZ - 0.06 - OUT_D / 2);
+        g.rotation.y = -Math.PI / 2;
+        roomGroup.add(g);
+
+        g.add(createBox(OUT_D, OUT_H, OUT_W, acWhiteMat, 0, 0, 0, true, true));
+        g.add(createBox(OUT_D + 0.016, 0.020, OUT_W + 0.016, acBodyGrayMat, 0, OUT_H / 2 + 0.008, 0, true, true));
+        g.add(createBox(0.016, OUT_H - 0.06, 0.20, acWhiteMat, -OUT_D / 2 - 0.007, 0, -OUT_W / 2 + 0.13, true, true));
+
+        const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), new THREE.MeshBasicMaterial({ map: greeOutdoorLogoTex, transparent: true }));
+        logo.rotation.y = -Math.PI / 2;
+        logo.position.set(-OUT_D / 2 - 0.016, 0.06, -OUT_W / 2 + 0.13);
+        g.add(logo);
+
+        const fanZ = 0.11, fanR = 0.195;
+        const cavity = new THREE.Mesh(new THREE.CircleGeometry(fanR, 32), acDarkMat);
+        cavity.rotation.y = -Math.PI / 2;
+        cavity.position.set(-OUT_D / 2 - 0.004, 0, fanZ);
+        g.add(cavity);
+
+        const rotor = new THREE.Group();
+        rotor.position.set(-OUT_D / 2 - 0.011, 0, fanZ);
+        g.add(rotor);
+        acFanRotors.push(rotor);
+
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.016, 16), new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.5, metalness: 0.4 }));
+        hub.rotation.z = Math.PI / 2;
+        rotor.add(hub);
+
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x454d58, roughness: 0.55, metalness: 0.15 });
+        for (let i = 0; i < 3; i++) {
+          const bg = new THREE.Group();
+          bg.rotation.x = (i * Math.PI * 2) / 3;
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.145, 0.062), bladeMat);
+          b.position.set(0, 0.09, 0); b.rotation.y = 0.28;
+          bg.add(b); rotor.add(bg);
+        }
+
+        const grille = new THREE.Mesh(new THREE.PlaneGeometry(fanR * 2.1, fanR * 2.1), new THREE.MeshBasicMaterial({ map: fanGrilleTex, transparent: true, side: THREE.DoubleSide }));
+        grille.rotation.y = -Math.PI / 2;
+        grille.position.set(-OUT_D / 2 - 0.018, 0, fanZ);
+        g.add(grille);
+
+        // Valve cover box
+        g.add(createBox(0.11, 0.17, 0.052, acBodyGrayMat, 0.02, -0.09, -OUT_W / 2 - 0.024, true, true));
+
+        // Brackets to exterior wall
+        [-0.22, 0.22].forEach((zOff) => {
+          g.add(createBox(OUT_D + 0.12, 0.026, 0.034, acBracketMat, 0.03, -OUT_H / 2 - 0.015, zOff, true, true));
+          g.add(createBox(0.024, 0.22, 0.036, acBracketMat, OUT_D / 2 + 0.052, -OUT_H / 2 - 0.11, zOff, true, true));
+        });
+
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(OUT_D + 0.08, OUT_H + 0.08, OUT_W + 0.08), new THREE.MeshBasicMaterial({ visible: false }));
+        g.add(hit);
+        acHitBoxes.push(hit);
+      }
+
+      // Subtle translucent cutaway frame outline for Tembok 1 & Tembok 2 so wall-mounted items read cleanly
+      const ghostLineMat = new THREE.LineDashedMaterial({ color: 0xc84f63, dashSize: 0.08, gapSize: 0.06, transparent: true, opacity: 0.42 });
+      const t2Edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.01, WALL_H, ROOM_D)), ghostLineMat);
+      t2Edges.computeLineDistances();
+      t2Edges.position.set(HX, WALL_H / 2, 0);
+      roomGroup.add(t2Edges);
+
+      const t1Edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(ROOM_W, WALL_H, 0.01)), ghostLineMat);
+      t1Edges.computeLineDistances();
+      t1Edges.position.set(0, WALL_H / 2, HZ);
+      roomGroup.add(t1Edges);
+
+      // AC 2 Indoor stays unobstructed on TEMBOK 3 (wall with door, left of door)
+      const ac2IndoorRef = createIndoorAC(-0.34, 1.58, 0.68);
+
+      // AC 1 Indoor moved to TEMBOK 2 (x = +HX, facing -X into the room)
+      function createIndoorACOnTembok2(posZ, posY, width) {
+        const g = new THREE.Group();
+        g.position.set(HX - 0.002, posY, posZ);
+        g.rotation.y = Math.PI; // local +X -> world -X (into room from Tembok 2)
+        roomGroup.add(g);
+
+        const IN_H = 0.24, IN_D = 0.18;
+        const shape = new THREE.Shape();
+        shape.moveTo(0, -IN_H / 2);
+        shape.lineTo(IN_D - 0.05, -IN_H / 2);
+        shape.quadraticCurveTo(IN_D, -IN_H / 2 + 0.015, IN_D, -IN_H / 2 + 0.06);
+        shape.lineTo(IN_D, IN_H / 2 - 0.03);
+        shape.quadraticCurveTo(IN_D, IN_H / 2, IN_D - 0.035, IN_H / 2);
+        shape.lineTo(0, IN_H / 2);
+        shape.closePath();
+
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.005, bevelSegments: 3 });
+        geo.translate(0, 0, -width / 2);
+        const body = new THREE.Mesh(geo, acWhiteMat);
+        body.castShadow = true; body.receiveShadow = true;
+        g.add(body);
+
+        for (let i = -2; i <= 2; i++) {
+          g.add(createBox(0.08, 0.006, 0.075, acBodyGrayMat, 0.07, IN_H / 2 + 0.007, i * 0.10, false, false));
+        }
+        g.add(createBox(0.008, 0.011, width - 0.01, acSilverMat, IN_D + 0.005, -IN_H / 2 + 0.064, 0, false, false));
+        g.add(createBox(0.045, 0.035, width - 0.07, acDarkMat, IN_D - 0.036, -IN_H / 2 + 0.025, 0, false, false));
+
+        const lPivot = new THREE.Group();
+        lPivot.position.set(IN_D - 0.02, -IN_H / 2 + 0.045, 0);
+        g.add(lPivot);
+        const blade = createBox(0.048, 0.011, width - 0.05, acWhiteMat, -0.006, -0.018, 0, false, false);
+        blade.rotation.z = 0.72;
+        lPivot.add(blade);
+        acLouvers.push(lPivot);
+
+        const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.046), new THREE.MeshBasicMaterial({ map: greeIndoorLogoTex, transparent: true }));
+        logo.rotation.y = Math.PI / 2;
+        logo.position.set(IN_D + 0.008, 0.010, 0);
+        g.add(logo);
+
+        const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.072, 0.036), new THREE.MeshBasicMaterial({ map: acDisplayTex, transparent: true, opacity: 0.95 }));
+        disp.rotation.y = Math.PI / 2;
+        disp.position.set(IN_D + 0.008, 0.014, -width * 0.30);
+        g.add(disp);
+        acDisplays.push(disp);
+
+        const afGroup = new THREE.Group();
+        afGroup.position.set(IN_D + 0.02, -IN_H / 2 + 0.018, 0);
+        g.add(afGroup);
+        acAirflows.push(afGroup);
+        for (let i = 0; i < 3; i++) {
+          const zPos = -width * 0.25 + i * (width * 0.25);
+          const curve = new THREE.QuadraticBezierCurve3(
+            new THREE.Vector3(0, 0, zPos),
+            new THREE.Vector3(0.28, -0.18, zPos),
+            new THREE.Vector3(0.66, -0.48, zPos)
+          );
+          const mat = new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.34 });
+          afGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.0055, 6, false), mat));
+          acAirflowRibbons.push({ mat, phase: i * 1.4 + 2.0 });
+        }
+
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(IN_D + 0.06, IN_H + 0.06, width + 0.04), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(IN_D / 2, 0, 0);
+        g.add(hit);
+        acHitBoxes.push(hit);
+        return g;
+      }
+      const ac1IndoorRef = createIndoorACOnTembok2(-0.08, 1.58, 0.68);
+
+      // AC 1 Outdoor (bawah) & AC 2 Outdoor (atasnya!) stacked vertically on exterior of right wall
+      createOutdoorAC(-0.53, 0.56);
+      createOutdoorAC(-0.53, 1.24);
+
+      // Insulated white hoses from INSIDE going straight to AC 1 Outdoor (lower) & AC 2 Outdoor (upper)
+      const hose1 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.58, 1.56, wallExtZ + 0.01),
+        new THREE.Vector3(-0.58, 1.54, wallExtZ - 0.05),
+        new THREE.Vector3(-0.10, 1.48, wallExtZ - 0.05),
+        new THREE.Vector3(-0.08, 0.66, wallExtZ - 0.06),
+        new THREE.Vector3(-0.12, 0.48, wallExtZ - 0.16)
+      ]);
+      const hose1Mesh = new THREE.Mesh(new THREE.TubeGeometry(hose1, 24, 0.022, 10, false), acPipeMat);
+      hose1Mesh.castShadow = true;
+      roomGroup.add(hose1Mesh);
+
+      const hose2 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.02, 1.56, wallExtZ + 0.01),
+        new THREE.Vector3(-0.02, 1.54, wallExtZ - 0.06),
+        new THREE.Vector3(-0.04, 1.32, wallExtZ - 0.07),
+        new THREE.Vector3(-0.08, 1.15, wallExtZ - 0.13),
+        new THREE.Vector3(-0.15, 1.15, wallExtZ - 0.17)
+      ]);
+      const hose2Mesh = new THREE.Mesh(new THREE.TubeGeometry(hose2, 22, 0.022, 10, false), acPipeMat);
+      hose2Mesh.castShadow = true;
+      roomGroup.add(hose2Mesh);
+
+      // --- 6. THREE RACKS ALONG LEFT WALL (all flush & on black steel stands!) ---
+      const rackGrayMat = new THREE.MeshStandardMaterial({ color: 0x8d918b, roughness: 0.62, metalness: 0.22 });
+      const rackDarkGrayMat = new THREE.MeshStandardMaterial({ color: 0x5c605a, roughness: 0.72, metalness: 0.35 });
+      const rackRailMat = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.55, metalness: 0.65 });
+
+      // 6A. RACK OTB — Ficomm Light-Gray Double-Door Cabinet (back-left z = -0.82)
+      const OTB_SW = 0.56, OTB_SD = 0.48, OTB_SH = 0.24;
+      const standsLayer = new THREE.Group();
+      roomGroup.add(standsLayer);
+      const otbStand = createSteelStand(OTB_SW, OTB_SD, OTB_SH);
+      otbStand.position.set(0.76, 0, HZ - OTB_SD / 2);
+      otbStand.rotation.y = Math.PI / 2;
+      standsLayer.add(otbStand);
+
+      const otbMat = new THREE.MeshStandardMaterial({ color: 0xc2c5c4, roughness: 0.55, metalness: 0.12 });
+      const otbTrimMat = new THREE.MeshStandardMaterial({ color: 0x9ea2a1, roughness: 0.58, metalness: 0.18 });
+      const OTB_W = 0.52, OTB_D = 0.44, OTB_H = 1.56;
+      const otbGroup = new THREE.Group();
+      otbGroup.position.set(0.76, OTB_SH, HZ - OTB_SD / 2);
+      otbGroup.rotation.y = Math.PI / 2;
+      roomGroup.add(otbGroup);
+
+      otbGroup.add(createBox(OTB_D, OTB_H, OTB_W, otbMat, 0, OTB_H / 2, 0, true, true));
+      // Subtle top & bottom framing bezel
+      otbGroup.add(createBox(OTB_D + 0.01, 0.032, OTB_W + 0.01, otbTrimMat, 0, OTB_H - 0.016, 0, false, false));
+      // Center vertical seam line dividing double doors (+X face)
+      otbGroup.add(createBox(0.008, OTB_H - 0.06, 0.006, rackRailMat, OTB_D / 2 + 0.002, OTB_H / 2, 0, false, false));
+      // Door black key-lock latch handle on right door near seam
+      otbGroup.add(createBox(0.018, 0.11, 0.024, rackRailMat, OTB_D / 2 + 0.008, OTB_H * 0.46, -0.055, false, false));
+
+      // Ficomm yellow/blue logo on upper left door
+      const ficommTex = makeCanvasTex(256, 80, (ctx) => {
+        ctx.fillStyle = '#e6aa00';
+        ctx.font = '800 44px Inter, sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('Fic', 16, 36);
+        ctx.fillStyle = '#0c4fa3';
+        ctx.fillText('o', 86, 36);
+        ctx.fillStyle = '#e6aa00';
+        ctx.fillText('mm', 114, 36);
+        ctx.strokeStyle = '#0c4fa3'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(16, 62); ctx.quadraticCurveTo(100, 48, 198, 62); ctx.stroke();
+      });
+      const ficommLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.056), new THREE.MeshBasicMaterial({ map: ficommTex, transparent: true }));
+      ficommLogo.rotation.y = Math.PI / 2;
+      ficommLogo.position.set(OTB_D / 2 + 0.003, OTB_H * 0.80, 0.13);
+      otbGroup.add(ficommLogo);
+
+      // 6B. RACK DWDM — Huawei OptiX Black Perforated Mesh Cabinet (middle z = -0.14)
+      const DW_SW = 0.56, DW_SD = 0.50, DW_SH = 0.24;
+      const dwdmStand = createSteelStand(DW_SW, DW_SD, DW_SH);
+      dwdmStand.position.set(0.0, 0, HZ - DW_SD / 2);
+      dwdmStand.rotation.y = Math.PI / 2;
+      standsLayer.add(dwdmStand);
+
+      const dwdmBodyMat = new THREE.MeshStandardMaterial({ color: 0x202328, roughness: 0.55, metalness: 0.45 });
+      const dwdmMeshTex = makeCanvasTex(256, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#1d2025';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#101215';
+        for (let y = 10; y < h; y += 8) {
+          for (let x = 6; x < w; x += 8) {
+            ctx.fillRect(x, y, 3, 4);
+          }
+        }
+        // Subtle vertical structural ribs
+        ctx.fillStyle = '#2b2f36';
+        ctx.fillRect(0, 0, 14, h);
+        ctx.fillRect(w - 14, 0, 14, h);
+        ctx.fillRect(w / 2 - 4, 0, 8, h);
+        // Subtle inner green status glow visible faintly through mesh
+        ctx.fillStyle = 'rgba(56, 232, 120, 0.55)';
+        ctx.fillRect(68, 360, 5, 5);
+        ctx.fillRect(84, 360, 5, 5);
+        ctx.fillRect(102, 378, 5, 5);
+      });
+      const dwdmDoorMat = new THREE.MeshStandardMaterial({ map: dwdmMeshTex, roughness: 0.65, metalness: 0.35 });
+
+      const DW_W = 0.52, DW_D = 0.46, DW_H = 1.58;
+      const dwdmGroup = new THREE.Group();
+      dwdmGroup.position.set(0.0, DW_SH, HZ - DW_SD / 2);
+      dwdmGroup.rotation.y = Math.PI / 2;
+      roomGroup.add(dwdmGroup);
+
+      dwdmGroup.add(createBox(DW_D, DW_H, DW_W, dwdmBodyMat, 0, DW_H / 2, 0, true, true));
+      // Front perforated mesh door panel
+      const dwdmFront = new THREE.Mesh(new THREE.PlaneGeometry(DW_W - 0.10, DW_H - 0.08), dwdmDoorMat);
+      dwdmFront.rotation.y = Math.PI / 2;
+      dwdmFront.position.set(DW_D / 2 + 0.008, DW_H / 2 - 0.02, 0);
+      dwdmGroup.add(dwdmFront);
+      // Left & right slim silver recessed wing handles
+      [-DW_W / 2 + 0.055, DW_W / 2 - 0.055].forEach((hz) => {
+        dwdmGroup.add(createBox(0.014, 0.11, 0.026, acSilverMat, DW_D / 2 + 0.008, DW_H * 0.44, hz, false, false));
+      });
+      // Top silver/red status strip with 4 glowing LEDs (green, orange, orange, green)
+      dwdmGroup.add(createBox(0.018, 0.028, DW_W - 0.12, acSilverMat, DW_D / 2 + 0.008, DW_H - 0.022, 0, false, false));
+      [0x3be86e, 0xffaa2b, 0xff8822, 0x3be86e].forEach((col, i) => {
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), new THREE.MeshBasicMaterial({ color: col }));
+        led.position.set(DW_D / 2 + 0.019, DW_H - 0.022, -0.036 + i * 0.024);
+        dwdmGroup.add(led);
+      });
+      // Huawei flower emblem & wordmark
+      const huaweiTex = makeCanvasTex(160, 140, (ctx) => {
+        ctx.fillStyle = '#dadcd9';
+        const cx = 80, cy = 62;
+        [-0.95, -0.5, -0.15, 0.15, 0.5, 0.95].forEach((a) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(a);
+          ctx.beginPath(); ctx.ellipse(0, -24, 7, 22, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+        ctx.font = '700 28px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText('HUAWEI', 80, 112);
+      });
+      const huaweiLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.095), new THREE.MeshBasicMaterial({ map: huaweiTex, transparent: true }));
+      huaweiLogo.rotation.y = Math.PI / 2;
+      huaweiLogo.position.set(DW_D / 2 + 0.010, DW_H * 0.80, 0);
+      dwdmGroup.add(huaweiLogo);
+
+      // OptiX tiny badge at bottom left
+      const optixTex = makeCanvasTex(64, 96, (ctx) => {
+        ctx.fillStyle = '#d0d3d8';
+        ctx.font = '700 20px Inter, sans-serif';
+        ctx.save(); ctx.translate(32, 48); ctx.rotate(Math.PI / 2);
+        ctx.textAlign = 'center'; ctx.fillText('OptiX', 0, 6);
+        ctx.restore();
+      });
+      const optixBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.056), new THREE.MeshBasicMaterial({ map: optixTex, transparent: true }));
+      optixBadge.rotation.y = Math.PI / 2;
+      optixBadge.position.set(DW_D / 2 + 0.010, 0.10, DW_W * 0.30);
+      dwdmGroup.add(optixBadge);
+
+      // 6C. RACK ELECTRICAL (EMPTY) on Black Steel Stand (front-left z = +0.58)
+      const EL_SW = 0.60, EL_SD = 0.50, EL_SH = 0.24;
+      const elStand = createSteelStand(EL_SW, EL_SD, EL_SH);
+      elStand.position.set(-0.76, 0, HZ - EL_SD / 2);
+      elStand.rotation.y = Math.PI / 2;
+      standsLayer.add(elStand);
+
+      const RACK_W = 0.52, RACK_D = 0.44, RACK_H = 1.56;
+      const POST_T = 0.032, SHELF_T = 0.018;
+      const elGroup = new THREE.Group();
+      elGroup.position.set(-0.76, EL_SH, HZ - EL_SD / 2);
+      elGroup.rotation.y = Math.PI / 2;
+      roomGroup.add(elGroup);
+
+      [-RACK_D / 2 + POST_T / 2, RACK_D / 2 - POST_T / 2].forEach((px) => {
+        [-RACK_W / 2 + POST_T / 2, RACK_W / 2 - POST_T / 2].forEach((pz) => {
+          elGroup.add(createBox(POST_T, RACK_H, POST_T, rackGrayMat, px, RACK_H / 2, pz, true, true));
+        });
+      });
+      elGroup.add(createBox(RACK_D, 0.064, RACK_W, rackDarkGrayMat, 0, 0.032, 0, true, true));
+      const HEADER_H = 0.08;
+      elGroup.add(createBox(RACK_D, 0.022, RACK_W, rackGrayMat, 0, RACK_H - 0.011, 0, true, true));
+      elGroup.add(createBox(0.024, HEADER_H, RACK_W, rackGrayMat, RACK_D / 2 - 0.012, RACK_H - HEADER_H / 2, 0, true, true));
+
+      const UPPER_Y_BOT = 1.00;
+      const UPPER_H = RACK_H - UPPER_Y_BOT;
+      elGroup.add(createBox(RACK_D, UPPER_H, 0.014, rackGrayMat, 0, UPPER_Y_BOT + UPPER_H / 2, -RACK_W / 2 + 0.007, true, true));
+      elGroup.add(createBox(RACK_D, UPPER_H, 0.014, rackGrayMat, 0, UPPER_Y_BOT + UPPER_H / 2, RACK_W / 2 - 0.007, true, true));
+      elGroup.add(createBox(0.024, UPPER_H, 0.046, rackGrayMat, RACK_D / 2 - 0.012, UPPER_Y_BOT + UPPER_H / 2, -RACK_W / 2 + 0.023, true, true));
+      elGroup.add(createBox(0.024, UPPER_H, 0.046, rackGrayMat, RACK_D / 2 - 0.012, UPPER_Y_BOT + UPPER_H / 2, RACK_W / 2 - 0.023, true, true));
+      [-RACK_W / 2 + 0.058, RACK_W / 2 - 0.058].forEach((rz) => {
+        elGroup.add(createBox(0.018, UPPER_H - HEADER_H - 0.036, 0.018, rackRailMat, RACK_D / 2 - 0.042, UPPER_Y_BOT + (UPPER_H - HEADER_H) / 2, rz, false, false));
+      });
+
+      const warnBannerTex = makeCanvasTex(160, 64, (ctx) => {
+        ctx.fillStyle = '#e8c42a'; ctx.fillRect(0, 4, 160, 56);
+        ctx.fillStyle = '#222222'; ctx.font = '700 18px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('SYSTEM -48V', 88, 26);
+        ctx.font = '600 11px Inter, sans-serif'; ctx.fillText('KOSONG', 88, 44);
+        ctx.beginPath(); ctx.moveTo(22, 18); ctx.lineTo(34, 42); ctx.lineTo(10, 42); ctx.closePath();
+        ctx.strokeStyle = '#222222'; ctx.lineWidth = 3; ctx.stroke();
+      });
+      const bLbl = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.048), new THREE.MeshBasicMaterial({ map: warnBannerTex, transparent: true }));
+      bLbl.rotation.y = Math.PI / 2;
+      bLbl.position.set(RACK_D / 2 + 0.002, RACK_H - HEADER_H / 2, -0.11);
+      elGroup.add(bLbl);
+
+      [0.074, 0.305, 0.535, 0.765, 0.995].forEach((sy, idx) => {
+        elGroup.add(createBox(RACK_D - 0.01, SHELF_T, RACK_W - 0.01, rackGrayMat, 0, sy, 0, true, true));
+        elGroup.add(createBox(0.014, 0.022, RACK_W, rackDarkGrayMat, RACK_D / 2 - 0.007, sy - 0.005, 0, false, false));
+        if (idx >= 3) {
+          const gs = new THREE.Shape();
+          gs.moveTo(-RACK_D / 2 + 0.018, 0); gs.lineTo(RACK_D / 2 - 0.008, 0);
+          gs.lineTo(RACK_D / 2 - 0.008, 0.044); gs.lineTo(-RACK_D / 2 + 0.018, 0.088);
+          gs.closePath();
+          const gg = new THREE.ExtrudeGeometry(gs, { depth: 0.009, bevelEnabled: false });
+          [-RACK_W / 2 + 0.010, RACK_W / 2 - 0.019].forEach((gz) => {
+            const gm = new THREE.Mesh(gg, rackGrayMat);
+            gm.position.set(0, sy + SHELF_T / 2, gz);
+            gm.castShadow = true; gm.receiveShadow = true;
+            elGroup.add(gm);
+          });
+        }
+      });
+
+      // --- 7. WIRE MESH CABLE TRAY (overhead chrome basket tray + blue/black/yellow cables) ---
+      const trayChromeMat = new THREE.MeshStandardMaterial({ color: 0xbfc5cc, roughness: 0.32, metalness: 0.85 });
+      const trayGroup = new THREE.Group();
+      roomGroup.add(trayGroup);
+
+      function buildTrayRun(length, x, y, z, rotY) {
+        const tg = new THREE.Group();
+        tg.position.set(x, y, z);
+        tg.rotation.y = rotY;
+        const TW = 0.22, TH = 0.065;
+        // 4 longitudinal wires (2 bottom, 2 top rails)
+        [-TW / 2, -TW / 6, TW / 6, TW / 2].forEach((wx) => {
+          tg.add(createBox(0.008, 0.008, length, trayChromeMat, wx, 0, 0, false, false));
+        });
+        [-TW / 2, TW / 2].forEach((wx) => {
+          tg.add(createBox(0.008, 0.008, length, trayChromeMat, wx, TH, 0, false, false));
+        });
+        // Transverse U-ribs spaced every 14 cm
+        const ribs = Math.floor(length / 0.14);
+        for (let i = 0; i <= ribs; i++) {
+          const rz = -length / 2 + (i / ribs) * length;
+          tg.add(createBox(TW, 0.006, 0.006, trayChromeMat, 0, 0, rz, false, false));
+          tg.add(createBox(0.006, TH, 0.006, trayChromeMat, -TW / 2, TH / 2, rz, false, false));
+          tg.add(createBox(0.006, TH, 0.006, trayChromeMat, TW / 2, TH / 2, rz, false, false));
+        }
+        // Wall triangular mounting brackets every ~0.85 m
+        [-length * 0.42, 0, length * 0.42].forEach((bz) => {
+          tg.add(createBox(TW + 0.04, 0.012, 0.022, acBracketMat, -0.02, -0.008, bz, false, false));
+          const diag = createBox(0.16, 0.012, 0.018, acBracketMat, -TW / 2 + 0.03, -0.055, bz, false, false);
+          diag.rotation.z = 0.65;
+          tg.add(diag);
+        });
+        // Bundled cables inside tray (black, blue, yellow)
+        const cableColors = [
+          { col: 0x1c1f24, ox: -0.055, r: 0.014 },
+          { col: 0x1c1f24, ox: -0.025, r: 0.012 },
+          { col: 0x1a68c4, ox: 0.018, r: 0.013 },
+          { col: 0x1a68c4, ox: 0.045, r: 0.011 },
+          { col: 0xe6c322, ox: 0.072, r: 0.008 }
+        ];
+        cableColors.forEach((c) => {
+          const cm = new THREE.Mesh(
+            new THREE.CylinderGeometry(c.r, c.r, length - 0.02, 8),
+            new THREE.MeshStandardMaterial({ color: c.col, roughness: 0.5 })
+          );
+          cm.rotation.x = Math.PI / 2;
+          cm.position.set(c.ox, c.r + 0.008, 0);
+          tg.add(cm);
+        });
+        return tg;
+      }
+
+      // Along left wall above all 3 racks
+      trayGroup.add(buildTrayRun(2.26, -HX + 0.14, 1.98, -0.05, 0));
+      // Around corner along right wall above AC units
+      trayGroup.add(buildTrayRun(1.36, -0.45, 1.98, -HZ + 0.14, Math.PI / 2));
+
+      // --- 8. TERMOSTAT (Extech 445702 digital display on right wall between AC and door) ---
+      const thermoTex = makeCanvasTex(256, 256, (ctx) => {
+        ctx.fillStyle = '#edf0eb';
+        ctx.fillRect(0, 0, 256, 256);
+        // Dark green upper bezel
+        ctx.fillStyle = '#153121';
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(256, 0); ctx.lineTo(256, 178);
+        ctx.quadraticCurveTo(128, 212, 0, 178); ctx.closePath(); ctx.fill();
+        // LCD panel
+        ctx.fillStyle = '#9aa396';
+        ctx.fillRect(28, 30, 200, 126);
+        // Digits
+        ctx.fillStyle = '#1e241d';
+        ctx.font = '700 58px Inter, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('24.1°', 128, 84);
+        ctx.font = '700 48px Inter, monospace';
+        ctx.fillText('50%', 128, 140);
+        // Extech label
+        ctx.fillStyle = '#d4ded6';
+        ctx.font = '700 18px Inter, sans-serif';
+        ctx.fillText('EXTECH', 128, 174);
+        // Bottom white controls
+        ctx.fillStyle = '#333b35';
+        ctx.font = '600 12px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('MAX/MIN ▶', 238, 214);
+        ctx.fillText('RESET ▶', 238, 236);
+      });
+      const thermoMesh = createBox(0.11, 0.125, 0.024, [acWhiteMat, acWhiteMat, acWhiteMat, acWhiteMat, new THREE.MeshBasicMaterial({ map: thermoTex }), acWhiteMat], 0.02, 1.24, -HZ + 0.014, true, false);
+      roomGroup.add(thermoMesh);
+
+      // --- 9. CCTV DOME CAMERA + GRAY JUNCTION BOX (inner back corner) ---
+      const cctvGroup = new THREE.Group();
+      cctvGroup.position.set(-HX + 0.12, 2.08, -HZ + 0.12);
+      cctvGroup.lookAt(0.4, 0.6, 0.4);
+      roomGroup.add(cctvGroup);
+
+      const cctvBase = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.072, 0.045, 20), acWhiteMat);
+      cctvBase.rotation.x = Math.PI / 2;
+      cctvGroup.add(cctvBase);
+      const cctvDome = new THREE.Mesh(new THREE.SphereGeometry(0.044, 18, 14), new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.15, metalness: 0.6 }));
+      cctvDome.position.set(0, 0, 0.025);
+      cctvGroup.add(cctvDome);
+      const cctvLens = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.02, 14), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.1, metalness: 0.9 }));
+      cctvLens.rotation.x = Math.PI / 2;
+      cctvLens.position.set(0, 0, 0.064);
+      cctvGroup.add(cctvLens);
+      const cctvLed = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+      cctvLed.position.set(0.035, 0.028, 0.026);
+      cctvGroup.add(cctvLed);
+
+      // Small gray locked steel junction box mounted near corner below tray
+      const jboxMat = new THREE.MeshStandardMaterial({ color: 0xb2b0a8, roughness: 0.65, metalness: 0.2 });
+      roomGroup.add(createBox(0.18, 0.24, 0.10, jboxMat, -0.96, 1.24, -HZ + 0.052, true, true));
+      const jboxKey = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.01, 10), acSilverMat);
+      jboxKey.rotation.x = Math.PI / 2;
+      jboxKey.position.set(-0.91, 1.24, -HZ + 0.105);
+      roomGroup.add(jboxKey);
+
+      // --- 10. GROUNDING LISTRIK (copper busbar + green-yellow striped cables on right wall) ---
+      const gndGroup = new THREE.Group();
+      gndGroup.position.set(-0.52, 0.56, -HZ + 0.018);
+      roomGroup.add(gndGroup);
+
+      // Brushed silver backing plate
+      gndGroup.add(createBox(0.46, 0.18, 0.018, acSilverMat, 0, 0, 0, true, false));
+      // Shiny copper busbar
+      const copperMat = new THREE.MeshStandardMaterial({ color: 0xc87444, roughness: 0.28, metalness: 0.85 });
+      gndGroup.add(createBox(0.40, 0.032, 0.020, copperMat, 0, 0.025, 0.022, true, false));
+      // Lower DIN clamp rail
+      gndGroup.add(createBox(0.42, 0.022, 0.016, acBracketMat, 0, -0.055, 0.018, false, false));
+
+      // Yellow-green striped grounding cables dropping straight to floor
+      const gyTex = makeCanvasTex(32, 128, (ctx) => {
+        ctx.fillStyle = '#e6c928'; ctx.fillRect(0, 0, 32, 128);
+        ctx.fillStyle = '#2c9c44';
+        ctx.fillRect(0, 0, 12, 128);
+        ctx.fillRect(22, 0, 6, 128);
+      });
+      const gyMat = new THREE.MeshStandardMaterial({ map: gyTex, roughness: 0.5 });
+      for (let i = 0; i < 6; i++) {
+        const cx = -0.15 + i * 0.06;
+        // Metal lug clamp
+        gndGroup.add(createBox(0.018, 0.036, 0.022, acSilverMat, cx, 0.010, 0.028, false, false));
+        // Cable dropping to floor y = 0
+        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.56, 8), gyMat);
+        cable.position.set(cx, -0.28, 0.028);
+        gndGroup.add(cable);
+      }
+
+      // --- 11. BATTERY UPS (4x black VRLA batteries in 2x2 cluster with blue/black jumpers) ---
+      const BATT_SW = 0.48, BATT_SD = 0.36, BATT_SH = 0.24;
+      const battStand = createSteelStand(BATT_SW, BATT_SD, BATT_SH);
+      battStand.position.set(HX - BATT_SD / 2 - 0.02, 0, -0.08);
+      standsLayer.add(battStand);
+
+      const battGroup = new THREE.Group();
+      battGroup.position.set(HX - BATT_SD / 2 - 0.02, BATT_SH, -0.08);
+      roomGroup.add(battGroup);
+
+      const battBodyMat = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.55, metalness: 0.15 });
+      const battLabelTex = makeCanvasTex(128, 64, (ctx) => {
+        ctx.fillStyle = '#e5e7eb'; ctx.fillRect(0, 0, 128, 64);
+        ctx.fillStyle = '#1f2937'; ctx.font = '700 18px Inter, sans-serif';
+        ctx.fillText('VRLA 12V', 16, 28);
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.fillText('UPS BATTERY', 16, 48);
+      });
+
+      const BW = 0.15, BH = 0.19, BD = 0.11;
+      const bPositions = [
+        [-0.095, -0.07], [0.095, -0.07],
+        [-0.095, 0.07],  [0.095, 0.07]
+      ];
+      bPositions.forEach(([bx, bz]) => {
+        battGroup.add(createBox(BW, BH, BD, battBodyMat, bx, BH / 2, bz, true, true));
+        const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.055), new THREE.MeshBasicMaterial({ map: battLabelTex }));
+        lbl.rotation.x = -Math.PI / 2;
+        lbl.position.set(bx, BH + 0.002, bz);
+        battGroup.add(lbl);
+        // Red (+) and dark (-) terminals
+        battGroup.add(createBox(0.016, 0.014, 0.016, new THREE.MeshStandardMaterial({ color: 0xd93838 }), bx - 0.052, BH + 0.007, bz - 0.03, false, false));
+        battGroup.add(createBox(0.016, 0.014, 0.016, acSilverMat, bx + 0.052, BH + 0.007, bz + 0.03, false, false));
+      });
+      // Blue & black jumper arcs connecting batteries
+      const blueWireMat = new THREE.MeshStandardMaterial({ color: 0x1e6dd6, roughness: 0.5 });
+      const blackWireMat = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.5 });
+      const jump1 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.147, BH + 0.012, -0.10),
+        new THREE.Vector3(0, BH + 0.085, -0.13),
+        new THREE.Vector3(0.147, BH + 0.012, -0.04)
+      ]);
+      const jump2 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.043, BH + 0.012, 0.10),
+        new THREE.Vector3(0.03, BH + 0.070, 0.11),
+        new THREE.Vector3(0.043, BH + 0.012, 0.04)
+      ]);
+      battGroup.add(new THREE.Mesh(new THREE.TubeGeometry(jump1, 14, 0.006, 6, false), blueWireMat));
+      battGroup.add(new THREE.Mesh(new THREE.TubeGeometry(jump2, 14, 0.006, 6, false), blackWireMat));
+
+      // --- 12. GENSET — Loncin LCD6800 Portable Generator (front-right open area) ---
+      const GEN_SW = 0.68, GEN_SD = 0.52, GEN_SH = 0.24;
+      const genStand = createSteelStand(GEN_SW, GEN_SD, GEN_SH);
+      genStand.position.set(-HX + GEN_SD / 2 + 0.02, 0, -0.32);
+      standsLayer.add(genStand);
+
+      const gensetGroup = new THREE.Group();
+      gensetGroup.position.set(-HX + GEN_SD / 2 + 0.02, GEN_SH, -0.32);
+      gensetGroup.rotation.y = Math.PI / 2; // control panel & wheels face +X into room from Tembok 4
+      roomGroup.add(gensetGroup);
+
+      const genFrameMat = new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.45, metalness: 0.65 });
+      const genPanelMat = new THREE.MeshStandardMaterial({ color: 0x5c6268, roughness: 0.5, metalness: 0.25 });
+      const genEngineMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.42, metalness: 0.72 });
+      const genBlueMat = new THREE.MeshStandardMaterial({ color: 0x1f7ae0, roughness: 0.35, metalness: 0.1 });
+      const genYellowMat = new THREE.MeshStandardMaterial({ color: 0xf2c922, roughness: 0.45 });
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.9 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0x90959c, roughness: 0.45, metalness: 0.55 });
+
+      const GW = 0.60, GH = 0.46, GD = 0.44;
+      // 2 chunky rubber wheels on left/right of front-facing side
+      [-GD / 2 - 0.025, GD / 2 + 0.025].forEach((wz) => {
+        const wGroup = new THREE.Group();
+        wGroup.position.set(-0.14, 0.115, wz);
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.056, 22), wheelMat);
+        tire.rotation.x = Math.PI / 2; tire.castShadow = true; tire.receiveShadow = true;
+        wGroup.add(tire);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.060, 16), rimMat);
+        rim.rotation.x = Math.PI / 2;
+        wGroup.add(rim);
+        gensetGroup.add(wGroup);
+      });
+      // Rubber stabilizer feet on opposite side
+      [-0.14, 0.14].forEach((fz) => {
+        gensetGroup.add(createBox(0.048, 0.065, 0.048, genFrameMat, 0.22, 0.032, fz, true, true));
+      });
+
+      // Lower chassis skid frame
+      gensetGroup.add(createBox(GW, 0.028, GD, genFrameMat, 0, 0.09, 0, true, true));
+
+      // Exposed silver engine & black alternator cylinder inside cage
+      const alt = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.22, 18), genFrameMat);
+      alt.rotation.z = Math.PI / 2; alt.position.set(-0.11, 0.21, 0); alt.castShadow = true;
+      gensetGroup.add(alt);
+      const eng = createBox(0.24, 0.20, 0.22, genEngineMat, 0.10, 0.20, 0, true, true);
+      gensetGroup.add(eng);
+
+      // Black top fuel tank
+      gensetGroup.add(createBox(0.46, 0.095, 0.36, genFrameMat, 0.01, 0.41, 0, true, true));
+      gensetGroup.add(createBox(0.05, 0.025, 0.05, rimMat, -0.08, 0.47, 0.06, false, false)); // fuel cap
+
+      // Tubular black roll cage posts & top side rails
+      [-GD / 2 + 0.018, GD / 2 - 0.018].forEach((cz) => {
+        [-GW / 2 + 0.018, GW / 2 - 0.018].forEach((cx) => {
+          gensetGroup.add(createBox(0.028, 0.38, 0.028, genFrameMat, cx, 0.27, cz, true, true));
+        });
+        gensetGroup.add(createBox(GW, 0.028, 0.028, genFrameMat, 0, 0.45, cz, true, true));
+      });
+      // Crossbars
+      [-GW / 2 + 0.018, GW / 2 - 0.018].forEach((cx) => {
+        gensetGroup.add(createBox(0.028, 0.028, GD, genFrameMat, cx, 0.45, 0, true, true));
+      });
+
+      // Gray side control fascia panel (+Z face) with LONCIN LCD6800 decal & blue industrial CEE socket!
+      gensetGroup.add(createBox(0.46, 0.14, 0.032, genPanelMat, -0.04, 0.34, GD / 2 + 0.008, true, true));
+      const loncinTex = makeCanvasTex(320, 96, (ctx) => {
+        ctx.fillStyle = '#383d42'; ctx.fillRect(0, 0, 320, 96);
+        // Yellow LCD6800 band
+        ctx.fillStyle = '#f2c922'; ctx.fillRect(118, 6, 194, 34);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'italic 800 26px Inter, sans-serif';
+        ctx.fillText('LONCIN', 10, 32);
+        ctx.fillStyle = '#1d2024'; ctx.font = '800 24px Inter, sans-serif';
+        ctx.fillText('LCD6800', 132, 31);
+        // LCD meter & switches
+        ctx.fillStyle = '#111417'; ctx.fillRect(18, 50, 54, 32);
+        ctx.fillStyle = '#3be86e'; ctx.font = '700 12px monospace'; ctx.fillText('220V', 26, 70);
+        ctx.fillStyle = '#111417';
+        ctx.beginPath(); ctx.arc(108, 68, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(146, 68, 13, 0, Math.PI * 2); ctx.fill();
+      });
+      const fasciaDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.125), new THREE.MeshBasicMaterial({ map: loncinTex }));
+      fasciaDecal.position.set(-0.04, 0.34, GD / 2 + 0.025);
+      gensetGroup.add(fasciaDecal);
+      // Blue CEE industrial socket cover
+      const ceeSocket = createBox(0.068, 0.072, 0.030, genBlueMat, 0.12, 0.32, GD / 2 + 0.032, false, false);
+      gensetGroup.add(ceeSocket);
+      // Yellow side badge on +X side
+      gensetGroup.add(createBox(0.014, 0.095, 0.24, genPanelMat, GW / 2 + 0.006, 0.34, 0, false, false));
+      gensetGroup.add(createBox(0.016, 0.032, 0.14, genYellowMat, GW / 2 + 0.008, 0.36, 0, false, false));
+
+      // --- 13. ARCHITECTURAL DIMENSION GUIDES (250 cm x 250 cm, height 220 cm) ---
+      const dimsGroup = new THREE.Group();
+      scene.add(dimsGroup);
+
+      function makeTextSprite(text) {
+        const tex = makeCanvasTex(256, 84, (ctx) => {
+          const r = 24;
+          ctx.fillStyle = 'rgba(58, 35, 33, 0.88)';
+          ctx.beginPath();
+          ctx.moveTo(r, 14); ctx.lineTo(256 - r, 14); ctx.quadraticCurveTo(256, 14, 256, 14 + r);
+          ctx.lineTo(256, 70 - r); ctx.quadraticCurveTo(256, 70, 256 - r, 70);
+          ctx.lineTo(r, 70); ctx.quadraticCurveTo(0, 70, 0, 70 - r);
+          ctx.lineTo(0, 14 + r); ctx.quadraticCurveTo(0, 14, r, 14);
+          ctx.closePath(); ctx.fill();
+          ctx.font = '600 34px Inter, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(text, 128, 43);
+        });
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        sprite.scale.set(0.68, 0.22, 1);
+        sprite.renderOrder = 10;
+        return sprite;
+      }
+
+      const dimLineMat = new THREE.LineBasicMaterial({ color: 0x6b4741, transparent: true, opacity: 0.7 });
+      function addDimLine(p1, p2, labelText, labelPos) {
+        dimsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...p1), new THREE.Vector3(...p2)]), dimLineMat));
+        const tickLen = 0.06;
+        const dir = new THREE.Vector3(...p2).sub(new THREE.Vector3(...p1)).normalize();
+        let perp = Math.abs(dir.y) > 0.8 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+        if (Math.abs(dir.z) > 0.8) perp = new THREE.Vector3(1, 0, 0);
+        [p1, p2].forEach((p) => {
+          const vp = new THREE.Vector3(...p);
+          dimsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+            vp.clone().addScaledVector(perp, -tickLen),
+            vp.clone().addScaledVector(perp, tickLen)
+          ]), dimLineMat));
+        });
+        const sp = makeTextSprite(labelText);
+        sp.position.set(...labelPos);
+        dimsGroup.add(sp);
+      }
+
+      addDimLine([-HX, 0.01, HZ + 0.28], [HX, 0.01, HZ + 0.28], '250 cm', [0, 0.06, HZ + 0.44]);
+      addDimLine([HX + 0.28, 0.01, -HZ], [HX + 0.28, 0.01, HZ], '250 cm', [HX + 0.48, 0.06, 0]);
+      addDimLine([-HX - 0.30, 0, HZ], [-HX - 0.30, WALL_H, HZ], '220 cm', [-HX - 0.48, WALL_H / 2, HZ]);
+
+      function makeWallTag(text, x, y, z) {
+        const tex = makeCanvasTex(256, 72, (ctx) => {
+          ctx.fillStyle = 'rgba(200, 79, 99, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(10, 8, 236, 56, 20) : ctx.rect(10, 8, 236, 56);
+          ctx.fill();
+          ctx.font = '700 32px Inter, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(text, 128, 37);
+        });
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        sp.scale.set(0.62, 0.17, 1);
+        sp.position.set(x, y, z);
+        sp.renderOrder = 11;
+        dimsGroup.add(sp);
+      }
+      makeWallTag('Tembok 1', 0, 0.08, HZ + 1.04);
+      makeWallTag('Tembok 2', HX + 1.04, 0.08, 0);
+      makeWallTag('Tembok 3', 0, WALL_H + 0.28, -HZ - 0.10);
+      makeWallTag('Tembok 4', -HX - 0.10, WALL_H + 0.28, 0);
+
+      // --- FEATURE 1, 2, 3: STAND MODE (Per Unit / Letter-L), CLICK-TO-INSPECT, 3 RECOMMENDED LAYOUTS ---
+      let standMode = 'unit'; // 'unit' | 'L'
+      let currentLayout = '1'; // '1' | '2' | '3'
+      let selectedItemKey = null;
+
+      // Subtle glowing selection outline helper
+      const selectionBox = new THREE.BoxHelper(new THREE.Mesh(), 0xc84f63);
+      selectionBox.visible = false;
+      selectionBox.material.transparent = true;
+      selectionBox.material.opacity = 0.85;
+      scene.add(selectionBox);
+
+      const toastEl = document.getElementById('toast-banner');
+      const toastTextEl = document.getElementById('toast-text');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastTextEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', '-translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', '-translate-y-2');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 3800);
+      }
+
+      // Reusable continuous steel deck builder for Letter-L stand arms
+      function buildStandPlatform(minX, maxX, minZ, maxZ, heightY, skipCorners = []) {
+        const g = new THREE.Group();
+        const wX = maxX - minX;
+        const wZ = maxZ - minZ;
+        const cx = (minX + maxX) / 2;
+        const cz = (minZ + maxZ) / 2;
+        const BEAM_H = 0.044;
+        const BEAM_T = 0.036;
+        const LEG_S = 0.042;
+        const FOOT_S = 0.068;
+        const FOOT_H = 0.022;
+
+        // Top apron perimeter beams
+        const ay = heightY - BEAM_H / 2;
+        g.add(createBox(wX, BEAM_H, BEAM_T, standMat, cx, ay, minZ + BEAM_T / 2, true, true));
+        g.add(createBox(wX, BEAM_H, BEAM_T, standMat, cx, ay, maxZ - BEAM_T / 2, true, true));
+        g.add(createBox(BEAM_T, BEAM_H, wZ, standMat, minX + BEAM_T / 2, ay, cz, true, true));
+        g.add(createBox(BEAM_T, BEAM_H, wZ, standMat, maxX - BEAM_T / 2, ay, cz, true, true));
+
+        // Slatted top bars along shorter axis
+        if (wX >= wZ) {
+          const count = Math.max(6, Math.round(wX / 0.095));
+          const step = (wX - BEAM_T * 2) / count;
+          for (let i = 0; i < count; i++) {
+            const sx = minX + BEAM_T + step * (i + 0.5);
+            g.add(createBox(0.048, 0.018, wZ - BEAM_T * 2, standMat, sx, heightY - 0.009, cz, true, true));
+          }
+          // Evenly spaced leg pairs along X
+          const legCount = Math.max(2, Math.round(wX / 0.72) + 1);
+          for (let i = 0; i < legCount; i++) {
+            const lx = minX + LEG_S / 2 + (i / (legCount - 1)) * (wX - LEG_S);
+            [minZ + LEG_S / 2, maxZ - LEG_S / 2].forEach((lz) => {
+              const key = `${lx.toFixed(2)},${lz.toFixed(2)}`;
+              if (!skipCorners.includes(key)) {
+                g.add(createBox(FOOT_S, FOOT_H, FOOT_S, standFootMat, lx, FOOT_H / 2, lz, true, true));
+                g.add(createBox(LEG_S, heightY - FOOT_H, LEG_S, standMat, lx, FOOT_H + (heightY - FOOT_H) / 2, lz, true, true));
+              }
+            });
+          }
+        } else {
+          const count = Math.max(6, Math.round(wZ / 0.095));
+          const step = (wZ - BEAM_T * 2) / count;
+          for (let i = 0; i < count; i++) {
+            const sz = minZ + BEAM_T + step * (i + 0.5);
+            g.add(createBox(wX - BEAM_T * 2, 0.018, 0.048, standMat, cx, heightY - 0.009, sz, true, true));
+          }
+          const legCount = Math.max(2, Math.round(wZ / 0.72) + 1);
+          for (let i = 0; i < legCount; i++) {
+            const lz = minZ + LEG_S / 2 + (i / (legCount - 1)) * (wZ - LEG_S);
+            [minX + LEG_S / 2, maxX - LEG_S / 2].forEach((lx) => {
+              const key = `${lx.toFixed(2)},${lz.toFixed(2)}`;
+              if (!skipCorners.includes(key)) {
+                g.add(createBox(FOOT_S, FOOT_H, FOOT_S, standFootMat, lx, FOOT_H / 2, lz, true, true));
+                g.add(createBox(LEG_S, heightY - FOOT_H, LEG_S, standMat, lx, FOOT_H + (heightY - FOOT_H) / 2, lz, true, true));
+              }
+            });
+          }
+        }
+        return g;
+      }
+
+      const lStandLayer = new THREE.Group();
+      roomGroup.add(lStandLayer);
+
+      function clearGroup(grp) {
+        while (grp.children.length > 0) {
+          const ch = grp.children[0];
+          grp.remove(ch);
+        }
+      }
+
+      // Layout definitions (3 rational, functional POP room configurations)
+      const LAYOUTS = {
+        '1': {
+          name: 'Layout 1: Revisi (Saat Ini)',
+          note: '3 Rack di Tembok 1, Genset di Tembok 4, AC 1 & Battery di Tembok 2, AC 2 di Tembok 3.',
+          el:    { x: -0.76, z: HZ - 0.25, rot: Math.PI / 2, wall: 'Tembok 1 (Kiri)' },
+          dwdm:  { x: 0.00,  z: HZ - 0.25, rot: Math.PI / 2, wall: 'Tembok 1 (Tengah)' },
+          otb:   { x: 0.76,  z: HZ - 0.24, rot: Math.PI / 2, wall: 'Tembok 1 (Kanan)' },
+          gen:   { x: -HX + 0.28, z: -0.32, rot: Math.PI / 2, wall: 'Tembok 4 (Dekat Rack)' },
+          batt:  { x: HX - 0.20,  z: -0.08, rot: 0, wall: 'Tembok 2' },
+          ac1:   { x: HX - 0.002, y: 1.58, z: -0.08, rot: Math.PI, wall: 'Tembok 2' },
+          ac2:   { x: -0.34, y: 1.58, z: -HZ + 0.002, rot: -Math.PI / 2, wall: 'Tembok 3 (Sebelah Pintu)' },
+          buildLStand: () => {
+            // Unified L-frame along Tembok 1 (all 3 racks) + Tembok 4 (genset)
+            lStandLayer.add(buildStandPlatform(-1.23, 1.07, HZ - 0.52, HZ - 0.01, 0.24));
+            lStandLayer.add(buildStandPlatform(-1.23, -0.68, -0.68, HZ - 0.52, 0.24));
+            // Battery keeps sleek individual stand on Tembok 2
+            const bs = createSteelStand(BATT_SW, BATT_SD, BATT_SH);
+            bs.position.set(HX - 0.20, 0, -0.08);
+            lStandLayer.add(bs);
+          }
+        },
+        '2': {
+          name: 'Layout 2: Pendinginan Optimal',
+          note: 'Semua rack sejajar di Tembok 4 langsung terkena hembusan 2 AC; daya di Tembok 2.',
+          otb:   { x: -HX + 0.24, z: -0.78, rot: 0, wall: 'Tembok 4 (Sudut)' },
+          dwdm:  { x: -HX + 0.25, z: -0.10, rot: 0, wall: 'Tembok 4 (Tengah)' },
+          el:    { x: -HX + 0.25, z: 0.58,  rot: 0, wall: 'Tembok 4 (Depan)' },
+          batt:  { x: HX - 0.20,  z: -0.06, rot: 0, wall: 'Tembok 2 (Tengah)' },
+          gen:   { x: HX - 0.28,  z: 0.72,  rot: -Math.PI / 2, wall: 'Tembok 2 (Depan)' },
+          ac1:   { x: -0.86, y: 1.58, z: -HZ + 0.002, rot: -Math.PI / 2, wall: 'Tembok 3 (Kiri)' },
+          ac2:   { x: -0.20, y: 1.58, z: -HZ + 0.002, rot: -Math.PI / 2, wall: 'Tembok 3 (Sebelah Pintu)' },
+          buildLStand: () => {
+            // Unified continuous stand for 3 racks along Tembok 4 + unified stand on Tembok 2 for power
+            lStandLayer.add(buildStandPlatform(-HX + 0.01, -HX + 0.52, -1.08, 0.90, 0.24));
+            lStandLayer.add(buildStandPlatform(HX - 0.54, HX - 0.01, -0.32, 1.08, 0.24));
+          }
+        },
+        '3': {
+          name: 'Layout 3: Zona Power Letter-L',
+          note: 'Rack di Tembok 1, Battery & Genset menyatu di Tembok 4 pada 1 tatakan Letter-L.',
+          el:    { x: -0.76, z: HZ - 0.25, rot: Math.PI / 2, wall: 'Tembok 1 (Dekat Power)' },
+          dwdm:  { x: 0.00,  z: HZ - 0.25, rot: Math.PI / 2, wall: 'Tembok 1 (Tengah)' },
+          otb:   { x: 0.76,  z: HZ - 0.24, rot: Math.PI / 2, wall: 'Tembok 1 (Kanan)' },
+          gen:   { x: -HX + 0.28, z: 0.16,  rot: Math.PI / 2, wall: 'Tembok 4 (Tengah)' },
+          batt:  { x: -HX + 0.20, z: -0.62, rot: 0, wall: 'Tembok 4 (Sudut)' },
+          ac1:   { x: HX - 0.002, y: 1.58, z: -0.05, rot: Math.PI, wall: 'Tembok 2' },
+          ac2:   { x: -0.34, y: 1.58, z: -HZ + 0.002, rot: -Math.PI / 2, wall: 'Tembok 3 (Sebelah Pintu)' },
+          buildLStand: () => {
+            // Single massive unified Letter-L stand supporting ALL 3 racks + Genset + Battery UPS!
+            lStandLayer.add(buildStandPlatform(-1.23, 1.07, HZ - 0.52, HZ - 0.01, 0.24));
+            lStandLayer.add(buildStandPlatform(-1.23, -0.68, -0.92, HZ - 0.52, 0.24));
+          }
+        }
+      };
+
+      function rebuildStands() {
+        const cfg = LAYOUTS[currentLayout];
+        clearGroup(lStandLayer);
+        if (standMode === 'L') {
+          standsLayer.visible = false;
+          lStandLayer.visible = true;
+          cfg.buildLStand();
+        } else {
+          lStandLayer.visible = false;
+          standsLayer.visible = true;
+          otbStand.position.set(cfg.otb.x, 0, cfg.otb.z);
+          otbStand.rotation.y = cfg.otb.rot;
+          dwdmStand.position.set(cfg.dwdm.x, 0, cfg.dwdm.z);
+          dwdmStand.rotation.y = cfg.dwdm.rot;
+          elStand.position.set(cfg.el.x, 0, cfg.el.z);
+          elStand.rotation.y = cfg.el.rot;
+          battStand.position.set(cfg.batt.x, 0, cfg.batt.z);
+          battStand.rotation.y = cfg.batt.rot;
+          genStand.position.set(cfg.gen.x, 0, cfg.gen.z);
+          genStand.rotation.y = cfg.gen.rot;
+        }
+      }
+
+      function applyLayout(layoutKey, silent = false) {
+        currentLayout = layoutKey;
+        const cfg = LAYOUTS[layoutKey];
+
+        otbGroup.position.set(cfg.otb.x, OTB_SH, cfg.otb.z);
+        otbGroup.rotation.y = cfg.otb.rot;
+        dwdmGroup.position.set(cfg.dwdm.x, DW_SH, cfg.dwdm.z);
+        dwdmGroup.rotation.y = cfg.dwdm.rot;
+        elGroup.position.set(cfg.el.x, EL_SH, cfg.el.z);
+        elGroup.rotation.y = cfg.el.rot;
+        battGroup.position.set(cfg.batt.x, BATT_SH, cfg.batt.z);
+        battGroup.rotation.y = cfg.batt.rot;
+        gensetGroup.position.set(cfg.gen.x, GEN_SH, cfg.gen.z);
+        gensetGroup.rotation.y = cfg.gen.rot;
+
+        ac1IndoorRef.position.set(cfg.ac1.x, cfg.ac1.y, cfg.ac1.z);
+        ac1IndoorRef.rotation.y = cfg.ac1.rot;
+        ac2IndoorRef.position.set(cfg.ac2.x, cfg.ac2.y, cfg.ac2.z);
+        ac2IndoorRef.rotation.y = cfg.ac2.rot;
+
+        rebuildStands();
+        if (selectedItemKey) openInfoCard(selectedItemKey);
+        if (!silent) showToast(`${cfg.name} — ${cfg.note}`);
+      }
+
+      // Catalog of clickable inspectable items
+      const ITEM_CATALOG = {
+        el: {
+          label: 'Rack Electrical',
+          badge: 'Rack · Kosong',
+          dim: '52 × 44 × 156 cm',
+          desc: 'Open-frame steel rack dengan rel 19 inci, stiker SYSTEM -48V, dan 5 ambalan kosong. Siap diisi panel MCB, rectifier, dan distribusi daya DC.',
+          obj: elGroup,
+          getLoc: () => LAYOUTS[currentLayout].el.wall,
+          extraAction: () => ({ label: standMode === 'L' ? 'Ubah ke Per Unit' : 'Ubah ke Letter-L', run: toggleStandMode })
+        },
+        dwdm: {
+          label: 'Rack DWDM Huawei',
+          badge: 'Transmisi · OptiX',
+          dim: '52 × 46 × 158 cm',
+          desc: 'Kabinet mesh hitam berlubang untuk perangkat transmisi optik DWDM Huawei OptiX lengkap dengan 4 LED status atas dan pegangan pintu ganda.',
+          obj: dwdmGroup,
+          getLoc: () => LAYOUTS[currentLayout].dwdm.wall
+        },
+        otb: {
+          label: 'Rack OTB Ficomm',
+          badge: 'Fiber Optik · FTTH',
+          dim: '52 × 44 × 156 cm',
+          desc: 'Kabinet Optical Termination Box berpintu ganda abu-abu untuk terminasi, splicing, dan manajemen patchcord fiber optik.',
+          obj: otbGroup,
+          getLoc: () => LAYOUTS[currentLayout].otb.wall
+        },
+        genset: {
+          label: 'Genset Loncin LCD6800',
+          badge: 'Backup Power',
+          dim: '60 × 44 × 46 cm',
+          desc: 'Generator portabel berangka pipa baja dengan panel digital 220V, soket industri CEE biru, tangki bahan bakar atas, dan roda karet di atas tatakan besi.',
+          obj: gensetGroup,
+          getLoc: () => LAYOUTS[currentLayout].gen.wall
+        },
+        batt: {
+          label: 'Battery UPS (4× VRLA)',
+          badge: 'Backup DC',
+          dim: '38 × 30 × 19 cm',
+          desc: 'Susunan 4 aki kering VRLA 12V lengkap dengan kabel jumper seri/paralel biru dan hitam, diletakkan di atas tatakan besi agar aman dari kelembapan lantai.',
+          obj: battGroup,
+          getLoc: () => LAYOUTS[currentLayout].batt.wall
+        },
+        ac1: {
+          label: 'AC Indoor Gree #1',
+          badge: 'Pendingin Ruang',
+          dim: '68 × 18 × 24 cm',
+          desc: 'Unit split Gree dengan strip perak, indikator suhu digital 24°, sirip louver bergerak, dan aliran udara sejuk ke arah rack.',
+          obj: ac1IndoorRef,
+          getLoc: () => LAYOUTS[currentLayout].ac1.wall,
+          extraAction: () => ({ label: acOn ? 'Matikan AC' : 'Nyalakan AC', run: toggleAC })
+        },
+        ac2: {
+          label: 'AC Indoor Gree #2',
+          badge: 'Pendingin Ruang',
+          dim: '68 × 18 × 24 cm',
+          desc: 'Unit split Gree kedua tepat di sisi kiri pintu untuk redundansi pendinginan (N+1) agar suhu ruang POP tetap stabil.',
+          obj: ac2IndoorRef,
+          getLoc: () => LAYOUTS[currentLayout].ac2.wall,
+          extraAction: () => ({ label: acOn ? 'Matikan AC' : 'Nyalakan AC', run: toggleAC })
+        },
+        tray: {
+          label: 'Wire Mesh Cable Tray',
+          badge: 'Manajemen Kabel',
+          dim: 'Lebar 22 cm · Tinggi 6.5 cm',
+          desc: 'Jalur kabel keranjang kawat krom di dekat plafon yang memisahkan jalur kabel daya hitam, kabel data biru, dan fiber kuning.',
+          obj: trayGroup,
+          getLoc: () => 'Plafon Tembok 3 & 4'
+        },
+        thermo: {
+          label: 'Termostat Extech',
+          badge: 'Monitoring Suhu',
+          dim: '11 × 2.4 × 12.5 cm',
+          desc: 'Hygro-thermometer digital Extech 445702 yang memantau suhu ruangan (24.1°C) dan kelembapan (50%) secara real-time.',
+          obj: thermoMesh,
+          getLoc: () => 'Tembok 3 (Sebelah Pintu)'
+        },
+        cctv: {
+          label: 'CCTV Dome',
+          badge: 'Keamanan',
+          dim: 'Ø 14 cm',
+          desc: 'Kamera keamanan sudut dalam ruang yang mengarah diagonal mencakup seluruh barisan rack, genset, dan akses pintu masuk.',
+          obj: cctvGroup,
+          getLoc: () => 'Sudut Tembok 3–4 (Atas)'
+        },
+        gnd: {
+          label: 'Grounding Listrik',
+          badge: 'Proteksi Petir & Arus',
+          dim: '46 × 18 cm',
+          desc: 'Busbar tembaga murni di atas pelat aluminium dengan 6 jalur kabel grounding kuning-hijau menuju sistem pembumian.',
+          obj: gndGroup,
+          getLoc: () => 'Tembok 3 (Bawah AC)'
+        },
+        door: {
+          label: 'Pintu Kaca Kayu',
+          badge: 'Akses Ruangan',
+          dim: '80 × 182 cm',
+          desc: 'Pintu kaca dua panel dengan kusen kayu dan gagang vertikal metalik. Klik untuk membuka atau menutup daun pintu.',
+          obj: doorLeaf,
+          getLoc: () => 'Tembok 3',
+          extraAction: () => ({ label: doorOpen ? 'Tutup Pintu' : 'Buka Pintu', run: toggleDoor })
+        }
+      };
+
+      const infoCard = document.getElementById('info-card');
+      const hintChip = document.getElementById('hint-chip');
+      const icBadge = document.getElementById('ic-badge');
+      const icTitle = document.getElementById('ic-title');
+      const icLoc = document.getElementById('ic-loc');
+      const icDim = document.getElementById('ic-dim');
+      const icDesc = document.getElementById('ic-desc');
+      const icFocus = document.getElementById('ic-focus');
+      const icExtra = document.getElementById('ic-extra');
+      const icClose = document.getElementById('ic-close');
+      const icQuickList = document.getElementById('ic-quick-list');
+
+      // Populate quick-select chips inside inspector card
+      Object.entries(ITEM_CATALOG).forEach(([key, item]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ctrl-btn px-2 py-0.5 rounded-md text-[10px] font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b]';
+        b.textContent = item.label.replace('Rack ', '').replace('Gree ', '').replace('Loncin ', '').replace('Cable ', '');
+        b.dataset.itemKey = key;
+        b.addEventListener('click', () => openInfoCard(key));
+        icQuickList.appendChild(b);
+      });
+
+      function openInfoCard(key) {
+        const item = ITEM_CATALOG[key];
+        if (!item) return;
+        selectedItemKey = key;
+        icBadge.textContent = item.badge;
+        icTitle.textContent = item.label;
+        icLoc.textContent = item.getLoc();
+        icDim.textContent = item.dim;
+        icDesc.textContent = item.desc;
+
+        const extra = item.extraAction ? item.extraAction() : null;
+        if (extra) {
+          icExtra.textContent = extra.label;
+          icExtra.classList.remove('hidden');
+          icExtra.onclick = () => { extra.run(); openInfoCard(key); };
+        } else {
+          icExtra.classList.add('hidden');
+          icExtra.onclick = null;
+        }
+
+        icQuickList.querySelectorAll('button').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.itemKey === key);
+        });
+
+        infoCard.classList.remove('hidden');
+        hintChip.classList.add('sm:hidden');
+        selectionBox.setFromObject(item.obj);
+        selectionBox.visible = true;
+      }
+
+      function closeInfoCard() {
+        selectedItemKey = null;
+        infoCard.classList.add('hidden');
+        hintChip.classList.remove('sm:hidden');
+        selectionBox.visible = false;
+      }
+
+      function focusOnItem(key) {
+        const item = ITEM_CATALOG[key];
+        if (!item) return;
+        const box = new THREE.Box3().setFromObject(item.obj);
+        const center = box.getCenter(new THREE.Vector3());
+        clearActiveViewButtons();
+        controls.targetPan.copy(center);
+        controls.targetZoom = Math.min(2.1, Math.max(1.3, 2.2 / Math.max(0.7, box.getSize(new THREE.Vector3()).length())));
+      }
+
+      icClose.addEventListener('click', closeInfoCard);
+      icFocus.addEventListener('click', () => { if (selectedItemKey) focusOnItem(selectedItemKey); });
+
+      function toggleStandMode() {
+        standMode = standMode === 'unit' ? 'L' : 'unit';
+        btnStandMode.textContent = standMode === 'L' ? 'Dudukan: Letter-L' : 'Dudukan: Per Unit';
+        btnStandMode.classList.toggle('active', standMode === 'L');
+        rebuildStands();
+        showToast(standMode === 'L' ? 'Dudukan berubah menjadi rangka Letter-L menyatu.' : 'Dudukan kembali menjadi per unit terpisah.');
+        if (selectedItemKey === 'el') openInfoCard('el');
+      }
+
+      // Map clickable meshes back to catalog key
+      const clickableItems = Object.entries(ITEM_CATALOG).map(([key, item]) => ({ key, obj: item.obj }));
+
+
+      // --- Smooth Orbit Controls ---
+      const controls = {
+        target: new THREE.Vector3(-0.05, 0.90, -0.05),
+        spherical: { radius: 8.6, theta: Math.PI / 4, phi: 0.99 },
+        targetSpherical: { radius: 8.6, theta: Math.PI / 4, phi: 0.99 },
+        targetZoom: 1.0,
+        zoom: 1.0,
+        targetPan: new THREE.Vector3(-0.05, 0.90, -0.05),
+        isDragging: false,
+        button: 0,
+        lastX: 0, lastY: 0, downX: 0, downY: 0
+      };
+
+      function updateCameraTransform() {
+        const s = controls.spherical;
+        s.phi = Math.max(0.08, Math.min(Math.PI / 2 - 0.02, s.phi));
+        s.radius = Math.max(3.6, Math.min(18, s.radius));
+        const sinPhi = Math.sin(s.phi);
+        const pos = controls.target.clone().add(new THREE.Vector3(
+          s.radius * sinPhi * Math.sin(s.theta),
+          s.radius * Math.cos(s.phi),
+          s.radius * sinPhi * Math.cos(s.theta)
+        ));
+        orthoCam.position.copy(pos);
+        orthoCam.lookAt(controls.target);
+        orthoCam.zoom = controls.zoom;
+        orthoCam.updateProjectionMatrix();
+        perspCam.position.copy(pos);
+        perspCam.lookAt(controls.target);
+      }
+
+      const dom = renderer.domElement;
+      const pointers = new Map();
+      let lastPinchDist = null;
+
+      dom.addEventListener('pointerdown', (e) => {
+        dom.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          controls.isDragging = true;
+          controls.button = e.button;
+          controls.lastX = e.clientX; controls.lastY = e.clientY;
+          controls.downX = e.clientX; controls.downY = e.clientY;
+        }
+      });
+
+      dom.addEventListener('pointermove', (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 2) {
+          const pts = Array.from(pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist !== null) {
+            const delta = (dist - lastPinchDist) * 0.004;
+            if (isOrtho) controls.targetZoom = Math.max(0.45, Math.min(2.8, controls.targetZoom * (1 + delta)));
+            else controls.targetSpherical.radius = Math.max(3.6, Math.min(18, controls.targetSpherical.radius * (1 - delta)));
+          }
+          lastPinchDist = dist;
+          return;
+        }
+        if (!controls.isDragging) return;
+        const dx = e.clientX - controls.lastX;
+        const dy = e.clientY - controls.lastY;
+        controls.lastX = e.clientX; controls.lastY = e.clientY;
+        if (controls.button === 2 || e.shiftKey) {
+          const panSpeed = 0.0045 / Math.max(0.5, controls.zoom);
+          const right = new THREE.Vector3(), up = new THREE.Vector3();
+          activeCam.matrix.extractBasis(right, up, new THREE.Vector3());
+          controls.targetPan.addScaledVector(right, -dx * panSpeed);
+          controls.targetPan.addScaledVector(up, dy * panSpeed);
+        } else {
+          controls.targetSpherical.theta -= dx * 0.0075;
+          controls.targetSpherical.phi = Math.max(0.08, Math.min(Math.PI / 2 - 0.02, controls.targetSpherical.phi - dy * 0.0065));
+          clearActiveViewButtons();
+        }
+      });
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let doorOpen = false, doorAngle = 0;
+      let acOn = true, louverOpen = 1;
+
+      function toggleDoor() {
+        doorOpen = !doorOpen;
+        btnDoor.textContent = doorOpen ? 'Tutup Pintu' : 'Buka Pintu';
+        btnDoor.classList.toggle('active', doorOpen);
+      }
+
+      function toggleAC() {
+        acOn = !acOn;
+        btnAC.textContent = acOn ? 'AC: Nyala' : 'AC: Mati';
+        btnAC.classList.toggle('active', acOn);
+        acDisplays.forEach((d) => d.visible = acOn);
+        acAirflows.forEach((a) => a.visible = acOn);
+      }
+
+      dom.addEventListener('pointerup', (e) => {
+        const moveDist = Math.hypot(e.clientX - controls.downX, e.clientY - controls.downY);
+        if (pointers.size === 1 && moveDist < 5 && e.button === 0) {
+          const rect = dom.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, activeCam);
+          let foundKey = null;
+          let bestDist = Infinity;
+          clickableItems.forEach(({ key, obj }) => {
+            const hits = raycaster.intersectObject(obj, true);
+            if (hits.length > 0 && hits[0].distance < bestDist) {
+              bestDist = hits[0].distance;
+              foundKey = key;
+            }
+          });
+          if (foundKey) {
+            if (foundKey === 'door') toggleDoor();
+            if (foundKey === 'ac1' || foundKey === 'ac2') toggleAC();
+            openInfoCard(foundKey);
+          }
+        }
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) lastPinchDist = null;
+        if (pointers.size === 0) controls.isDragging = false;
+      });
+      dom.addEventListener('pointercancel', (e) => {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) lastPinchDist = null;
+        if (pointers.size === 0) controls.isDragging = false;
+      });
+      dom.addEventListener('contextmenu', (e) => e.preventDefault());
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.92 : 1.08;
+        if (isOrtho) controls.targetZoom = Math.max(0.45, Math.min(2.8, controls.targetZoom * factor));
+        else controls.targetSpherical.radius = Math.max(3.6, Math.min(18, controls.targetSpherical.radius / factor));
+      }, { passive: false });
+
+      // --- UI Buttons ---
+      const btnIso = document.getElementById('btn-view-iso');
+      const btnFront = document.getElementById('btn-view-front');
+      const btnTop = document.getElementById('btn-view-top');
+      const btnOutdoor = document.getElementById('btn-view-outdoor');
+      const btnRack = document.getElementById('btn-view-rack');
+      const btnGenset = document.getElementById('btn-view-genset');
+      const btnDoor = document.getElementById('btn-door');
+      const btnAC = document.getElementById('btn-ac');
+      const btnDims = document.getElementById('btn-dims');
+      const btnProj = document.getElementById('btn-proj');
+      const btnReset = document.getElementById('btn-reset');
+
+      function clearActiveViewButtons() {
+        [btnIso, btnFront, btnTop, btnOutdoor, btnRack, btnGenset].forEach((b) => b.classList.remove('active'));
+      }
+
+      function setViewPreset(name) {
+        clearActiveViewButtons();
+        if (name === 'iso') {
+          btnIso.classList.add('active');
+          controls.targetSpherical = { radius: 8.6, theta: Math.PI / 4, phi: 0.99 };
+          controls.targetPan.set(-0.05, 0.90, -0.05);
+          controls.targetZoom = 1.0;
+        } else if (name === 'front') {
+          btnFront.classList.add('active');
+          controls.targetSpherical = { radius: 8.2, theta: 0, phi: 1.38 };
+          controls.targetPan.set(-0.05, 0.95, 0);
+          controls.targetZoom = 1.05;
+        } else if (name === 'top') {
+          btnTop.classList.add('active');
+          controls.targetSpherical = { radius: 9.0, theta: 0, phi: 0.12 };
+          controls.targetPan.set(-0.05, 0, -0.05);
+          controls.targetZoom = 1.05;
+        } else if (name === 'outdoor') {
+          btnOutdoor.classList.add('active');
+          controls.targetSpherical = { radius: 7.4, theta: Math.PI * 0.88, phi: 1.22 };
+          controls.targetPan.set(-0.45, 0.95, -1.35);
+          controls.targetZoom = 1.22;
+        } else if (name === 'rack') {
+          btnRack.classList.add('active');
+          controls.targetSpherical = { radius: 6.8, theta: Math.PI * 0.88, phi: 1.22 };
+          controls.targetPan.set(0.0, 0.92, 0.96);
+          controls.targetZoom = 1.24;
+        } else if (name === 'genset') {
+          btnGenset.classList.add('active');
+          controls.targetSpherical = { radius: 5.6, theta: Math.PI * 0.42, phi: 1.18 };
+          controls.targetPan.set(-0.92, 0.48, -0.32);
+          controls.targetZoom = 1.65;
+        }
+      }
+
+      btnIso.addEventListener('click', () => setViewPreset('iso'));
+      btnFront.addEventListener('click', () => setViewPreset('front'));
+      btnTop.addEventListener('click', () => setViewPreset('top'));
+      btnOutdoor.addEventListener('click', () => setViewPreset('outdoor'));
+      btnRack.addEventListener('click', () => setViewPreset('rack'));
+      btnGenset.addEventListener('click', () => setViewPreset('genset'));
+      btnReset.addEventListener('click', () => {
+        isOrtho = true; activeCam = orthoCam;
+        btnProj.textContent = 'Ortografik'; btnProj.classList.remove('active');
+        setViewPreset('iso');
+      });
+      // --- Collapsible Responsive Sidebar (default: HIDDEN) ---
+      const sidebarPanel = document.getElementById('sidebar-panel');
+      const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+      const btnSidebarToggle = document.getElementById('btn-sidebar-toggle');
+      const btnSidebarClose = document.getElementById('btn-sidebar-close');
+      const iconMenuOpen = document.getElementById('icon-menu-open');
+      const iconMenuClose = document.getElementById('icon-menu-close');
+      let sidebarOpen = false;
+
+      function setSidebarOpen(open) {
+        sidebarOpen = open;
+        sidebarPanel.classList.toggle('-translate-x-full', !open);
+        sidebarPanel.classList.toggle('translate-x-0', open);
+        sidebarPanel.setAttribute('aria-hidden', String(!open));
+        btnSidebarToggle.setAttribute('aria-expanded', String(open));
+        iconMenuOpen.classList.toggle('hidden', open);
+        iconMenuClose.classList.toggle('hidden', !open);
+        sidebarBackdrop.classList.toggle('opacity-0', !open);
+        sidebarBackdrop.classList.toggle('pointer-events-none', !open);
+        sidebarBackdrop.classList.toggle('opacity-100', open);
+      }
+
+      btnSidebarToggle.addEventListener('click', () => setSidebarOpen(!sidebarOpen));
+      btnSidebarClose.addEventListener('click', () => setSidebarOpen(false));
+      sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sidebarOpen) setSidebarOpen(false);
+      });
+
+      const btnStandMode = document.getElementById('btn-stand-mode');
+      const selLayout = document.getElementById('sel-layout');
+      btnStandMode.addEventListener('click', toggleStandMode);
+      selLayout.addEventListener('change', (e) => applyLayout(e.target.value));
+      btnDoor.addEventListener('click', toggleDoor);
+      btnAC.addEventListener('click', toggleAC);
+
+      let showDims = true;
+      btnDims.addEventListener('click', () => {
+        showDims = !showDims;
+        dimsGroup.visible = showDims;
+        btnDims.classList.toggle('active', showDims);
+      });
+
+      btnProj.addEventListener('click', () => {
+        isOrtho = !isOrtho;
+        activeCam = isOrtho ? orthoCam : perspCam;
+        btnProj.textContent = isOrtho ? 'Ortografik' : 'Perspektif';
+        btnProj.classList.toggle('active', !isOrtho);
+        updateCameraTransform();
+      });
+
+      function onResize() {
+        const w = window.innerWidth, h = window.innerHeight, a = w / h;
+        const f = w < 640 ? 6.6 : baseFrustum;
+        orthoCam.left = (-f * a) / 2; orthoCam.right = (f * a) / 2;
+        orthoCam.top = f / 2; orthoCam.bottom = -f / 2;
+        orthoCam.updateProjectionMatrix();
+        perspCam.aspect = a; perspCam.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      }
+      window.addEventListener('resize', onResize);
+      onResize();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const lerp = 0.12;
+        controls.spherical.radius += (controls.targetSpherical.radius - controls.spherical.radius) * lerp;
+        controls.spherical.theta += (controls.targetSpherical.theta - controls.spherical.theta) * lerp;
+        controls.spherical.phi += (controls.targetSpherical.phi - controls.spherical.phi) * lerp;
+        controls.zoom += (controls.targetZoom - controls.zoom) * lerp;
+        controls.target.lerp(controls.targetPan, lerp);
+
+        doorAngle += ((doorOpen ? Math.PI * 0.46 : 0) - doorAngle) * 0.12;
+        doorPivot.rotation.y = -doorAngle;
+
+        louverOpen += ((acOn ? 1 : 0) - louverOpen) * 0.10;
+        acLouvers.forEach((lp) => lp.rotation.z = -louverOpen * 0.48);
+        if (acOn) {
+          acFanRotors.forEach((fr) => fr.rotation.x += 0.22);
+          const t = performance.now() * 0.0025;
+          acAirflowRibbons.forEach((r) => {
+            r.mat.opacity = 0.14 + 0.18 * (0.5 + 0.5 * Math.sin(t + r.phase));
+          });
+        }
+
+        if (selectionBox.visible && selectedItemKey && ITEM_CATALOG[selectedItemKey]) {
+          selectionBox.setFromObject(ITEM_CATALOG[selectedItemKey].obj);
+        }
+        updateCameraTransform();
+        renderer.render(scene, activeCam);
+      }
+      updateCameraTransform();
+      animate();
+    })();
+  </script>
+</body>
+</html>
