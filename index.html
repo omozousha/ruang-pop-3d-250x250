@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026-12-24.13" />
+  <meta name="app-version" content="2026-12-24.14" />
   <title>Model 3D Ruang POP 250 cm × 250 cm</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -2453,36 +2453,48 @@
       // AC hoses: one unit with outdoor AC, auto-routed to paired indoor AC.
       // Hose item position = adjustable bend offset of the route midpoint.
       function rebuildHoses() {
+        // Very short stubs fused to the AC models: just enough to read as
+        // pipe entering the outdoor unit and exiting the indoor unit into wall.
+        const wallDir = (pos) => {
+          const dists = [
+            { d: Math.abs(pos.x + HX), v: new THREE.Vector3(-1, 0, 0) },
+            { d: Math.abs(pos.x - HX), v: new THREE.Vector3(1, 0, 0) },
+            { d: Math.abs(pos.z + HZ), v: new THREE.Vector3(0, 0, -1) },
+            { d: Math.abs(pos.z - HZ), v: new THREE.Vector3(0, 0, 1) }
+          ];
+          dists.sort((a, b) => a.d - b.d);
+          return dists[0];
+        };
         [['hose1', 'ac1', 'acOut1'], ['hose2', 'ac2', 'acOut2']].forEach(([hoseKey, inKey, outKey]) => {
           const hose = ITEM_CATALOG[hoseKey];
           const acIn = ITEM_CATALOG[inKey];
           const acOut = ITEM_CATALOG[outKey];
           if (!hose || !acIn || !acOut) return;
           const grp = hose.obj;
-          const off = grp.position.clone();
+          grp.position.set(0, 0, 0);
           const pIn = acIn.obj.position.clone();
           const pOut = acOut.obj.position.clone();
-          // Indoor stub: exits side of indoor AC, bends neatly into wall behind it
-          const inStart = pIn.clone().add(new THREE.Vector3(0.30, -0.04, 0.02));
+          const wIn = wallDir(pIn);
+          const inStart = pIn.clone().add(new THREE.Vector3(0, -0.05, 0));
+          const inEnd = inStart.clone().add(wIn.v.clone().multiplyScalar(Math.min(wIn.d + 0.06, 0.34)));
           const inPts = [
             inStart,
-            inStart.clone().add(new THREE.Vector3(0.10, -0.02, -0.04)).add(off),
-            inStart.clone().add(new THREE.Vector3(0.12, -0.03, -0.22)).add(off),
-            inStart.clone().add(new THREE.Vector3(0.12, -0.03, -0.38)).add(off)
-          ].map((v) => v.sub(off));
-          // Outdoor stub: comes out of wall, bends neatly into outdoor unit
-          const outEnd = pOut.clone().add(new THREE.Vector3(0.10, 0.02, 0.10));
+            inStart.clone().lerp(inEnd, 0.45).add(new THREE.Vector3(0, -0.015, 0)),
+            inEnd
+          ];
+          const wOut = wallDir(pOut);
+          const outStart = pOut.clone().add(new THREE.Vector3(0, -0.05, 0));
+          const outEnd = outStart.clone().add(wOut.v.clone().multiplyScalar(Math.min(wOut.d + 0.06, 0.34)));
           const outPts = [
-            outEnd.clone().add(new THREE.Vector3(0.16, 0.10, 0.34)).add(off),
-            outEnd.clone().add(new THREE.Vector3(0.16, 0.08, 0.16)).add(off),
-            outEnd.clone().add(new THREE.Vector3(0.06, 0.03, 0.05)).add(off),
+            outStart,
+            outStart.clone().lerp(outEnd, 0.45).add(new THREE.Vector3(0, -0.015, 0)),
             outEnd
-          ].map((v) => v.sub(off));
+          ];
           const [stubIn, stubOut] = grp.children;
           stubIn.geometry.dispose();
-          stubIn.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inPts), 20, 0.022, 10, false);
+          stubIn.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inPts), 12, 0.02, 10, false);
           stubOut.geometry.dispose();
-          stubOut.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outPts), 20, 0.022, 10, false);
+          stubOut.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outPts), 12, 0.02, 10, false);
           grp.visible = !hose.deleted;
           stubIn.visible = !acIn.deleted;
           stubOut.visible = !acOut.deleted;
@@ -3464,7 +3476,7 @@
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
       const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
-      const APP_VERSION = '2026-12-24.13';
+      const APP_VERSION = '2026-12-24.14';
       let staleVersion = false;
       // Halaman versi lama (cache browser) tidak boleh menerbitkan setup acak.
       (async () => {
