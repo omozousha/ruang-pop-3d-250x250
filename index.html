@@ -301,7 +301,7 @@
             Import
             <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
           </label>
-          <button id="btn-reset-data" type="button" class="ctrl-btn px-2 py-1.5 rounded-lg text-[10px] font-medium border border-red-500/25 bg-red-50 hover:bg-red-100 text-red-700">Reset</button>
+          <button id="btn-reset-data" type="button" title="Hapus semua editan dan kembali ke tampilan default" class="ctrl-btn px-2 py-1.5 rounded-lg text-[10px] font-medium border border-red-500/25 bg-red-50 hover:bg-red-100 text-red-700">Reset Default</button>
         </div>
       </section>
 
@@ -2528,7 +2528,7 @@
         item.label = snap.label;
         item.badge = snap.badge;
         item.desc = snap.desc;
-        item.customLoc = undefined;
+        item.customLoc = snap.customLoc;
         item.deleted = false;
         if (item.isRoomShell) {
           ROOM_W = snap.room.w;
@@ -2749,6 +2749,15 @@
           getLoc: () => 'Tengah Ruangan'
         };
         ITEM_CATALOG[key] = entry;
+        DEFAULT_ITEM_SNAPSHOTS[key] = restoreData?.defaultSnap || {
+          label: meta.label,
+          badge: meta.badge,
+          desc: meta.desc,
+          customLoc: 'Tengah Ruangan',
+          dimCm: { ...meta.dimCm },
+          pos: { x: 0, y: meta.startY || 0, z: 0 },
+          rotY: 0
+        };
         applyItemDimensionsCm(key, entry.dimCm.w, entry.dimCm.d, entry.dimCm.h);
         rebuildClickableList();
         renderQuickList();
@@ -2777,6 +2786,7 @@
             isCustom: !!item.isCustom,
             templateType: item.templateType || null,
             dimCm: item.dimCm || null,
+            defaultSnap: item.isCustom ? (DEFAULT_ITEM_SNAPSHOTS[key] || null) : null,
             pos: item.isRoomShell ? null : {
               x: Number(item.obj.position.x.toFixed(4)),
               y: Number(item.obj.position.y.toFixed(4)),
@@ -2935,7 +2945,8 @@
         suppressAutosave = true;
         editorDirty = false;
         clearTimeout(autosaveTimer);
-        localStorage.removeItem(STORAGE_KEY);
+        try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+        try { sessionStorage.setItem('ruang_pop_reset_toast', '1'); } catch (err) {}
         window.location.reload();
       });
 
@@ -2959,6 +2970,13 @@
         }
       } catch (e) {}
 
+      // Feedback after Reset Default reload
+      try {
+        if (sessionStorage.getItem('ruang_pop_reset_toast')) {
+          sessionStorage.removeItem('ruang_pop_reset_toast');
+          showToast('Semua editan direset ke default.');
+        }
+      } catch (e) {}
 
       // --- Smooth Orbit Controls ---
       const controls = {
