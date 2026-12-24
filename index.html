@@ -204,7 +204,6 @@
 
       <div id="ic-actions" class="mt-3 flex flex-wrap gap-1.5">
         <button id="ic-focus" type="button" class="ctrl-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#c84f63] text-white hover:bg-[#b24154]">Fokus Kamera</button>
-        <button id="ic-toggle-edit" type="button" class="ctrl-btn px-2.5 py-1 rounded-lg text-[11px] font-medium border border-amber-600/30 bg-amber-50 text-amber-800 hover:bg-amber-100">Edit Item</button>
         <button id="ic-extra" type="button" class="ctrl-btn hidden px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[#9a5628]/25 bg-white/75 text-[#3a2321] hover:bg-[#f7dfd3]"></button>
       </div>
       <div class="mt-3 pt-2.5 border-t border-[#9a5628]/12">
@@ -2154,7 +2153,6 @@
       const icDim = document.getElementById('ic-dim');
       const icDesc = document.getElementById('ic-desc');
       const icFocus = document.getElementById('ic-focus');
-      const icToggleEdit = document.getElementById('ic-toggle-edit');
       const icExtra = document.getElementById('ic-extra');
       const icClose = document.getElementById('ic-close');
       const icQuickList = document.getElementById('ic-quick-list');
@@ -2340,7 +2338,6 @@
           btnEditMode.classList.toggle('text-amber-900', !editMode);
         }
         if (editModeBadge) editModeBadge.classList.toggle('hidden', !editMode);
-        if (icToggleEdit) icToggleEdit.textContent = editMode ? 'Selesai Edit' : 'Edit Item';
         if (icViewPanel && icEditPanel) {
           icViewPanel.classList.toggle('hidden', editMode);
           icEditPanel.classList.toggle('hidden', !editMode);
@@ -2415,7 +2412,6 @@
 
       icClose.addEventListener('click', closeInfoCard);
       icFocus.addEventListener('click', () => { if (selectedItemKey) focusOnItem(selectedItemKey); });
-      icToggleEdit.addEventListener('click', () => setEditMode(!editMode));
       btnEditMode.addEventListener('click', () => setEditMode(!editMode));
 
       selGrid.addEventListener('change', () => {
@@ -2913,6 +2909,59 @@
         if (editorDirty && !suppressAutosave) saveEditorState(true);
       });
 
+      // --- CLOUD SYNC (Cloudflare Worker + KV) ---
+      // Klik Simpan = simpan online (terlihat di browser lain) + selesai edit.
+      // Autosave tetap lokal saja; yang online hanya hasil klik Simpan.
+      const SYNC_URL = 'https://ruang-pop-sync.opan-mozousha02.workers.dev/state';
+      const SYNC_PW_KEY = 'ruang_pop_sync_password';
+      const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
+
+      async function cloudWrite(method, body) {
+        let pw = null;
+        try { pw = localStorage.getItem(SYNC_PW_KEY); } catch (err) {}
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (!pw) {
+            pw = window.prompt('Masukkan password simpan online Ruang POP:');
+            if (!pw) return { ok: false, reason: 'cancelled' };
+          }
+          let res;
+          try {
+            res = await fetch(SYNC_URL, {
+              method,
+              headers: { 'Content-Type': 'application/json', 'X-Sync-Password': pw },
+              body: body ? JSON.stringify(body) : undefined
+            });
+          } catch (err) {
+            return { ok: false, reason: 'network' };
+          }
+          if (res.status === 401) {
+            try { localStorage.removeItem(SYNC_PW_KEY); } catch (err) {}
+            pw = null;
+            if (attempt === 0) window.alert('Password simpan online salah. Coba lagi.');
+            continue;
+          }
+          if (!res.ok) return { ok: false, reason: 'http_' + res.status };
+          try { localStorage.setItem(SYNC_PW_KEY, pw); } catch (err) {}
+          const data = await res.json().catch(() => ({}));
+          return { ok: true, updatedAt: data.updatedAt ?? null };
+        }
+        return { ok: false, reason: 'unauthorized' };
+      }
+
+      async function handleSaveAndFinish() {
+        saveEditorState(true);
+        const result = await cloudWrite('PUT', { state: collectEditorState() });
+        setEditMode(false, true);
+        if (result.ok) {
+          try { localStorage.setItem(SYNC_SEEN_KEY, String(result.updatedAt)); } catch (err) {}
+          showToast('Tersimpan online — browser lain akan melihat hasil ini. Mode Edit selesai.');
+        } else if (result.reason === 'cancelled') {
+          showToast('Tersimpan di browser ini saja (simpan online dibatalkan). Mode Edit selesai.');
+        } else {
+          showToast('Tersimpan di browser ini, tapi gagal simpan online. Cek koneksi lalu klik Simpan lagi.');
+        }
+      }
+
       function applyEditorState(data) {
         if (!data || typeof data !== 'object') return false;
         if (data.room) {
@@ -2990,8 +3039,8 @@
         return true;
       }
 
-      icBtnSave.addEventListener('click', () => saveEditorState(false));
-      btnSaveAll.addEventListener('click', () => saveEditorState(false));
+      icBtnSave.addEventListener('click', handleSaveAndFinish);
+      btnSaveAll.addEventListener('click', handleSaveAndFinish);
 
       btnExportJson.addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(collectEditorState(), null, 2)], { type: 'application/json' });
@@ -3021,11 +3070,26 @@
         e.target.value = '';
       });
 
-      btnResetData.addEventListener('click', () => {
+      btnResetData.addEventListener('click', async () => {
+        // Reset Default juga mengosongkan versi online, supaya browser lain ikut default.
+        try {
+          const res = await fetch(SYNC_URL);
+          const data = await res.json().catch(() => null);
+          if (data && data.state) {
+            const del = await cloudWrite('DELETE', null);
+            if (!del.ok) {
+              showToast('Reset online gagal/dibatalkan — reset dibatalkan supaya tampilan tidak kembali lagi.');
+              return;
+            }
+          }
+        } catch (err) {
+          if (!window.confirm('Tidak bisa menghubungi penyimpanan online. Reset browser ini saja? Hasil online lama bisa muncul lagi saat halaman dibuka.')) return;
+        }
         suppressAutosave = true;
         editorDirty = false;
         clearTimeout(autosaveTimer);
         try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+        try { localStorage.removeItem(SYNC_SEEN_KEY); } catch (err) {}
         try { sessionStorage.setItem('ruang_pop_reset_toast', '1'); } catch (err) {}
         window.location.reload();
       });
@@ -3049,6 +3113,26 @@
           showToast('Perubahan tersimpan dimuat.');
         }
       } catch (e) {}
+
+      // Muat hasil simpan online terakhir bila lebih baru dari yang pernah dilihat browser ini
+      (async () => {
+        try {
+          const res = await fetch(SYNC_URL);
+          if (!res.ok) return;
+          const data = await res.json().catch(() => null);
+          if (!data || !data.state) return;
+          let seen = null;
+          try { seen = localStorage.getItem(SYNC_SEEN_KEY); } catch (err) {}
+          if (String(data.updatedAt) === seen) return;
+          applyEditorState(data.state);
+          resolvePhysics();
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
+            localStorage.setItem(SYNC_SEEN_KEY, String(data.updatedAt));
+          } catch (err) {}
+          showToast('Hasil simpan online dimuat.');
+        } catch (err) {}
+      })();
 
       // Feedback after Reset Default reload
       try {
