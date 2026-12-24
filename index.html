@@ -262,6 +262,7 @@
           <option value="1">Layout 1: Revisi (Saat Ini)</option>
           <option value="2">Layout 2: Pendinginan Optimal</option>
           <option value="3">Layout 3: Zona Power Letter-L</option>
+          <option value="custom" hidden>Layout Custom (Hasil Edit)</option>
         </select>
         <button id="btn-stand-mode" type="button"
           class="ctrl-btn w-full mt-2 px-3 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b]">
@@ -1806,7 +1807,16 @@
         }
       }
 
+      LAYOUTS.custom = { ...LAYOUTS['1'], name: 'Layout Custom (Hasil Edit)', note: 'Posisi hasil editan sendiri; layout rekomendasi tidak terganggu.' };
+
       function applyLayout(layoutKey, silent = false) {
+        if (layoutKey === 'custom') {
+          currentLayout = 'custom';
+          showCustomLayoutOption();
+          if (selLayout) selLayout.value = 'custom';
+          if (!silent) showToast('Layout Custom (Hasil Edit) — posisi hasil editan sendiri.');
+          return;
+        }
         currentLayout = layoutKey;
         const cfg = LAYOUTS[layoutKey];
 
@@ -2520,6 +2530,7 @@
         rebuildClickableList();
         renderQuickList();
         closeInfoCard();
+        markCustomLayout();
         saveEditorState(true);
         showToast(`Item "${deletedName}" dihapus & disimpan.`);
       });
@@ -2587,6 +2598,7 @@
         }
         renderQuickList();
         openInfoCard(key);
+        markCustomLayout();
         saveEditorState(true);
         showToast(`"${item.label}" dikembalikan ke pengaturan default.`);
       });
@@ -2944,8 +2956,22 @@
       let autosaveTimer = null;
       let suppressAutosave = false;
       let editorDirty = false;
+      let applyingLayout = false;
+      function showCustomLayoutOption() {
+        const opt = selLayout ? selLayout.querySelector('option[value="custom"]') : null;
+        if (opt) opt.hidden = false;
+      }
+      function markCustomLayout() {
+        if (applyingLayout) return;
+        showCustomLayoutOption();
+        if (currentLayout !== 'custom') {
+          currentLayout = 'custom';
+          if (selLayout) selLayout.value = 'custom';
+        }
+      }
       function scheduleAutosave() {
         if (suppressAutosave) return;
+        markCustomLayout();
         editorDirty = true;
         clearTimeout(autosaveTimer);
         autosaveTimer = setTimeout(() => saveEditorState(true), 350);
@@ -3029,6 +3055,7 @@
           btnPhysics.textContent = physicsEnabled ? 'Physics / Gravitasi: ON' : 'Physics / Gravitasi: OFF';
           btnPhysics.classList.toggle('active', physicsEnabled);
         }
+        showCustomLayoutOption();
         if (data.currentLayout && LAYOUTS[data.currentLayout]) {
           currentLayout = data.currentLayout;
           if (selLayout) selLayout.value = currentLayout;
@@ -3485,7 +3512,12 @@
       });
 
       btnStandMode.addEventListener('click', toggleStandMode);
-      selLayout.addEventListener('change', (e) => { applyLayout(e.target.value); scheduleAutosave(); });
+      selLayout.addEventListener('change', (e) => {
+        applyingLayout = true;
+        applyLayout(e.target.value);
+        scheduleAutosave();
+        applyingLayout = false;
+      });
       btnDoor.addEventListener('click', toggleDoor);
       btnAC.addEventListener('click', toggleAC);
 
