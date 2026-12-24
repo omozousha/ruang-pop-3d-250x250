@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026-12-24.9" />
+  <meta name="app-version" content="2026-12-24.10" />
   <title>Model 3D Ruang POP 250 cm × 250 cm</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -85,6 +85,10 @@
           Ruang POP 250 × 250 cm
         </h1>
         <span id="edit-mode-badge" class="hidden shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500 text-white">Edit</span>
+      </div>
+      <div class="flex gap-1 mt-1.5">
+        <button type="button" class="btn-undo-all ctrl-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-[#9a5628]/25 bg-white/80 hover:bg-[#f7dfd3] text-[#4c2e2b] disabled:opacity-40" title="Urungkan edit terakhir (Ctrl+Z)">↩ Undo</button>
+        <button type="button" class="btn-redo-all ctrl-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold border border-[#9a5628]/25 bg-white/80 hover:bg-[#f7dfd3] text-[#4c2e2b] disabled:opacity-40" title="Ulangi edit (Ctrl+Y)">↪ Redo</button>
       </div>
       <p class="hidden sm:block text-[11px] text-[#7a524c] mt-1 leading-tight truncate">
         Tembok 1–4 · 2 AC Gree · 3 Rack · Genset + Tatakan · UPS
@@ -609,7 +613,7 @@
         HX = ROOM_W / 2;
         HZ = ROOM_D / 2;
         if (wallFollowReady && (Math.abs(HX - oldHX) > 0.001 || Math.abs(HZ - oldHZ) > 0.001)) {
-          ['ac1', 'ac2', 'acOut1', 'acOut2'].forEach((key) => {
+          ['ac1', 'ac2', 'acOut1', 'acOut2', 'hose1', 'hose2', 'jbox'].forEach((key) => {
             const item = ITEM_CATALOG[key];
             if (!item || item.deleted) return;
             const pos = item.obj.position;
@@ -1407,11 +1411,14 @@
 
       // Small gray locked steel junction box mounted near corner below tray
       const jboxMat = new THREE.MeshStandardMaterial({ color: 0xb2b0a8, roughness: 0.65, metalness: 0.2 });
-      roomGroup.add(createBox(0.18, 0.24, 0.10, jboxMat, -0.96, 1.24, -HZ + 0.052, true, true));
+      const jboxGroup = new THREE.Group();
+      jboxGroup.position.set(-0.96, 1.24, -HZ + 0.052);
+      roomGroup.add(jboxGroup);
+      jboxGroup.add(createBox(0.18, 0.24, 0.10, jboxMat, 0, 0, 0, true, true));
       const jboxKey = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.01, 10), acSilverMat);
       jboxKey.rotation.x = Math.PI / 2;
-      jboxKey.position.set(-0.91, 1.24, -HZ + 0.105);
-      roomGroup.add(jboxKey);
+      jboxKey.position.set(0.05, 0, 0.053);
+      jboxGroup.add(jboxKey);
 
       // --- 10. GROUNDING LISTRIK (copper busbar + green-yellow striped cables on right wall) ---
       const gndGroup = new THREE.Group();
@@ -2110,6 +2117,30 @@
           obj: acOut2Ref,
           getLoc: () => 'Luar Tembok 3 (Atas)'
         },
+        hose1: {
+          label: 'Selang AC #1',
+          badge: 'Pendingin Ruang',
+          dim: '50 × 30 × 110 cm',
+          desc: 'Selang refrigeran berinsulasi putih dari AC indoor menuju AC outdoor bawah. Bisa dipindahkan di Mode Edit.',
+          obj: hose1Mesh,
+          getLoc: () => 'Tembok 3'
+        },
+        hose2: {
+          label: 'Selang AC #2',
+          badge: 'Pendingin Ruang',
+          dim: '30 × 20 × 45 cm',
+          desc: 'Selang refrigeran berinsulasi putih dari AC indoor menuju AC outdoor atas. Bisa dipindahkan di Mode Edit.',
+          obj: hose2Mesh,
+          getLoc: () => 'Tembok 3'
+        },
+        jbox: {
+          label: 'Panel Junction Box',
+          badge: 'Kelistrikan',
+          dim: '18 × 10 × 24 cm',
+          desc: 'Panel junction box baja abu-abu terkunci di tembok dekat tray kabel. Bisa dipindahkan di Mode Edit.',
+          obj: jboxGroup,
+          getLoc: () => 'Tembok 3'
+        },
         tray: {
           label: 'Wire Mesh Cable Tray',
           badge: 'Manajemen Kabel',
@@ -2227,7 +2258,7 @@
 
       const DEFAULT_ROOM_DIMS = { w: ROOM_W, d: ROOM_D, h: WALL_H, t: WALL_T };
       const DEFAULT_ITEM_SNAPSHOTS = {};
-      const WALL_MOUNTED_KEYS = new Set(['ac1', 'ac2', 'acOut1', 'acOut2', 'tray', 'thermo', 'cctv', 'gnd', 'door', 'tembok3', 'tembok4', 'lantai']);
+      const WALL_MOUNTED_KEYS = new Set(['ac1', 'ac2', 'acOut1', 'acOut2', 'hose1', 'hose2', 'jbox', 'tray', 'thermo', 'cctv', 'gnd', 'door', 'tembok3', 'tembok4', 'lantai']);
       wallFollowReady = true;
 
       function isItemVisibleInScene(obj) {
@@ -2534,7 +2565,7 @@
           trayLengthM = Math.max(0.4, wCm / 100);
           trayWidthM = Math.max(0.08, dCm / 100);
           if (trayReady) rebuildTray();
-        } else if (key === 'door') {
+        } else if (key === 'door' || key === 'hose1' || key === 'hose2') {
           item.dimCm = { w: wCm, d: dCm, h: hCm };
           item.dim = formatDimCm(wCm, dCm, hCm);
           item.obj.scale.set(1, 1, 1);
@@ -3250,10 +3281,8 @@
       let historyIndex = -1;
       let historyTimer = null;
       function refreshHistoryButtons() {
-        const bU = document.getElementById('btn-undo');
-        const bR = document.getElementById('btn-redo');
-        if (bU) bU.disabled = historyIndex <= 0;
-        if (bR) bR.disabled = historyIndex >= historyStack.length - 1;
+        document.querySelectorAll('#btn-undo, .btn-undo-all').forEach((b) => { b.disabled = historyIndex <= 0; });
+        document.querySelectorAll('#btn-redo, .btn-redo-all').forEach((b) => { b.disabled = historyIndex >= historyStack.length - 1; });
       }
       function recordHistory() {
         try {
@@ -3287,8 +3316,8 @@
         applyHistory();
         showToast('Redo — edit diterapkan lagi.');
       }
-      document.getElementById('btn-undo')?.addEventListener('click', undoEdit);
-      document.getElementById('btn-redo')?.addEventListener('click', redoEdit);
+      document.querySelectorAll('#btn-undo, .btn-undo-all').forEach((b) => b.addEventListener('click', undoEdit));
+      document.querySelectorAll('#btn-redo, .btn-redo-all').forEach((b) => b.addEventListener('click', redoEdit));
       document.addEventListener('keydown', (e) => {
         const tag = (e.target && e.target.tagName) || '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -3321,7 +3350,7 @@
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
       const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
-      const APP_VERSION = '2026-12-24.9';
+      const APP_VERSION = '2026-12-24.10';
       let staleVersion = false;
       // Halaman versi lama (cache browser) tidak boleh menerbitkan setup acak.
       (async () => {
