@@ -2186,6 +2186,8 @@
       const inputImportJson = document.getElementById('input-import-json');
       const btnResetData = document.getElementById('btn-reset-data');
       const selGrid = document.getElementById('sel-grid');
+      const btnStandMode = document.getElementById('btn-stand-mode');
+      const selLayout = document.getElementById('sel-layout');
       const editModeBadge = document.getElementById('edit-mode-badge');
       const selAddItem = document.getElementById('sel-add-item');
       const btnAddItem = document.getElementById('btn-add-item');
@@ -3215,8 +3217,6 @@
         if (e.key === 'Escape' && sidebarOpen) setSidebarOpen(false);
       });
 
-      const btnStandMode = document.getElementById('btn-stand-mode');
-      const selLayout = document.getElementById('sel-layout');
       btnStandMode.addEventListener('click', toggleStandMode);
       selLayout.addEventListener('change', (e) => applyLayout(e.target.value));
       btnDoor.addEventListener('click', toggleDoor);
