@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026-12-24.10" />
+  <meta name="app-version" content="2026-12-24.11" />
   <title>Model 3D Ruang POP 250 cm × 250 cm</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -205,6 +205,21 @@
               <label class="block text-[8.5px] text-[#7a524c]">Rot°</label>
               <input id="ic-edit-rot" type="number" step="15" class="w-full px-1 py-1 rounded-md border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
             </div>
+          </div>
+          <div class="flex items-center gap-2 mt-2">
+            <div class="grid grid-cols-3 gap-0.5 w-[92px] shrink-0">
+              <span></span>
+              <button type="button" data-arrow="up" title="Geser 1 grid ke atas (menjauh dari kamera)" class="ctrl-btn py-1 rounded-md text-[13px] font-bold bg-white border border-[#9a5628]/30 text-[#4c2e2b] hover:bg-[#f7dfd3]">↑</button>
+              <span></span>
+              <button type="button" data-arrow="left" title="Geser 1 grid ke kiri" class="ctrl-btn py-1 rounded-md text-[13px] font-bold bg-white border border-[#9a5628]/30 text-[#4c2e2b] hover:bg-[#f7dfd3]">←</button>
+              <button type="button" data-arrow="down" title="Geser 1 grid ke bawah (mendekat kamera)" class="ctrl-btn py-1 rounded-md text-[13px] font-bold bg-white border border-[#9a5628]/30 text-[#4c2e2b] hover:bg-[#f7dfd3]">↓</button>
+              <button type="button" data-arrow="right" title="Geser 1 grid ke kanan" class="ctrl-btn py-1 rounded-md text-[13px] font-bold bg-white border border-[#9a5628]/30 text-[#4c2e2b] hover:bg-[#f7dfd3]">→</button>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <button type="button" data-arrow="raise" title="Naikkan 1 grid" class="ctrl-btn px-2 py-1 rounded-md text-[10px] font-semibold bg-white border border-[#9a5628]/30 text-[#4c2e2b] hover:bg-[#f7dfd3]">⤒ Naik</button>
+              <button type="button" data-arrow="lower" title="Turunkan 1 grid" class="ctrl-btn px-2 py-1 rounded-md text-[10px] font-semibold bg-white border border-[#9a5628]/30 text-[#4c2e2b] hover:bg-[#f7dfd3]">⤓ Turun</button>
+            </div>
+            <span class="text-[9px] text-[#8a655e] leading-tight">Klik panah = geser<br/>1 grid</span>
           </div>
         </div>
 
@@ -613,7 +628,7 @@
         HX = ROOM_W / 2;
         HZ = ROOM_D / 2;
         if (wallFollowReady && (Math.abs(HX - oldHX) > 0.001 || Math.abs(HZ - oldHZ) > 0.001)) {
-          ['ac1', 'ac2', 'acOut1', 'acOut2', 'hose1', 'hose2', 'jbox'].forEach((key) => {
+          ['ac1', 'ac2', 'acOut1', 'acOut2', 'jbox'].forEach((key) => {
             const item = ITEM_CATALOG[key];
             if (!item || item.deleted) return;
             const pos = item.obj.position;
@@ -2402,6 +2417,68 @@
       const editModeBadge = document.getElementById('edit-mode-badge');
       const selAddItem = document.getElementById('sel-add-item');
       const btnAddItem = document.getElementById('btn-add-item');
+
+      // Arrow buttons: move selected item(s) exactly 1 grid, camera-relative
+      function moveSelectedByArrow(dir) {
+        const keys = multiSelectedKeys.size > 1 ? [...multiSelectedKeys] : (selectedItemKey ? [selectedItemKey] : []);
+        const movable = keys.filter((k) => ITEM_CATALOG[k] && !ITEM_CATALOG[k].isRoomShell && !ITEM_CATALOG[k].deleted);
+        if (!movable.length) { showToast('Pilih item dulu untuk digeser.'); return; }
+        const stepCm = Number(selGrid?.value || 5) || 1;
+        const step = stepCm / 100;
+        const fwd = new THREE.Vector3();
+        activeCam.getWorldDirection(fwd);
+        fwd.y = 0;
+        if (fwd.lengthSq() < 0.001) fwd.set(0, 0, -1);
+        fwd.normalize();
+        const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+        const delta = new THREE.Vector3();
+        if (dir === 'up') delta.copy(fwd);
+        else if (dir === 'down') delta.copy(fwd).negate();
+        else if (dir === 'right') delta.copy(right);
+        else if (dir === 'left') delta.copy(right).negate();
+        else if (dir === 'raise') delta.set(0, 1, 0);
+        else if (dir === 'lower') delta.set(0, -1, 0);
+        delta.multiplyScalar(step);
+        movable.forEach((k) => {
+          const pos = ITEM_CATALOG[k].obj.position;
+          pos.add(delta);
+          pos.x = Math.max(-HX - 1, Math.min(HX + 1, pos.x));
+          pos.y = Math.max(0, Math.min(WALL_H + 0.5, pos.y));
+          pos.z = Math.max(-HZ - 1, Math.min(HZ + 1, pos.z));
+        });
+        rebuildHoses();
+        if (selectedItemKey) openInfoCard(selectedItemKey);
+        scheduleAutosave();
+      }
+      document.querySelectorAll('[data-arrow]').forEach((b) => {
+        b.addEventListener('click', () => moveSelectedByArrow(b.dataset.arrow));
+      });
+
+      // AC hoses: one unit with outdoor AC, auto-routed to paired indoor AC.
+      // Hose item position = adjustable bend offset of the route midpoint.
+      function rebuildHoses() {
+        [['hose1', 'ac1', 'acOut1'], ['hose2', 'ac2', 'acOut2']].forEach(([hoseKey, inKey, outKey]) => {
+          const hose = ITEM_CATALOG[hoseKey];
+          const acIn = ITEM_CATALOG[inKey];
+          const acOut = ITEM_CATALOG[outKey];
+          if (!hose || !acIn || !acOut) return;
+          const mesh = hose.obj;
+          const off = mesh.position.clone();
+          const pIn = acIn.obj.position.clone();
+          const pOut = acOut.obj.position.clone();
+          const mid = pIn.clone().lerp(pOut, 0.5).add(off).add(new THREE.Vector3(0, -0.12, 0));
+          const pts = [
+            pIn.clone().add(new THREE.Vector3(0, -0.02, -0.05)),
+            pIn.clone().lerp(mid, 0.45),
+            mid,
+            pOut.clone().lerp(mid, 0.35).add(new THREE.Vector3(0, 0.08, 0.05)),
+            pOut.clone().add(new THREE.Vector3(0.05, 0.05, 0.10))
+          ].map((v) => v.sub(off));
+          mesh.geometry.dispose();
+          mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.022, 10, false);
+          mesh.visible = !hose.deleted && !acOut.deleted;
+        });
+      }
       if (icReplaceType && selAddItem) icReplaceType.innerHTML = selAddItem.innerHTML;
       const btnApplyRoom = document.getElementById('btn-apply-room');
       const roomWInput = document.getElementById('room-w-cm');
@@ -2421,6 +2498,16 @@
 
       function refreshRestoreOptions() {
         if (!selAddItem) return;
+        if (!selAddItem.querySelector('option[data-clone]')) {
+          Object.entries(ITEM_CATALOG).forEach(([key, item]) => {
+            if (item.isCustom || item.isRoomShell) return;
+            const o = document.createElement('option');
+            o.value = `clone:${key}`;
+            o.dataset.clone = '1';
+            o.textContent = `Tambah Lagi: ${item.label}`;
+            selAddItem.appendChild(o);
+          });
+        }
         selAddItem.querySelectorAll('option[data-restore]').forEach((o) => o.remove());
         Object.entries(ITEM_CATALOG).forEach(([key, item]) => {
           if (item.isCustom || item.isRoomShell || !item.deleted) return;
@@ -3137,7 +3224,24 @@
       }
 
       function spawnCustomItem(type, restoreData = null) {
-        const { group, meta } = createTemplateObject(type);
+        let group, meta;
+        if (type.startsWith('clone:')) {
+          const srcKey = type.slice('clone:'.length);
+          const src = ITEM_CATALOG[srcKey];
+          group = src.obj.clone(true);
+          group.visible = true;
+          group.scale.set(1, 1, 1);
+          const count = Object.values(ITEM_CATALOG).filter((i) => i.templateType === type).length + 2;
+          meta = {
+            label: `${src.label.replace(/ #\d+$/, '')} #${count}`,
+            badge: src.badge,
+            desc: src.desc,
+            dimCm: { ...(src.dimCm || { w: 50, d: 50, h: 50 }) },
+            startY: src.obj.position.y
+          };
+        } else {
+          ({ group, meta } = createTemplateObject(type));
+        }
         const key = restoreData?.key || meta.forceKey || `custom_${customItemCounter}`;
         customItemCounter += 1;
 
@@ -3163,7 +3267,7 @@
           obj: group,
           isCustom: true,
           templateType: type,
-          noGravity: (type === 'ac_indoor' || type === 'panel_mcb'),
+          noGravity: (type === 'ac_indoor' || type === 'panel_mcb' || (type.startsWith('clone:') && WALL_MOUNTED_KEYS.has(type.slice(6)))),
           getLoc: () => 'Tengah Ruangan'
         };
         ITEM_CATALOG[key] = entry;
@@ -3331,6 +3435,7 @@
       });
       function scheduleAutosave() {
         if (suppressAutosave) return;
+        rebuildHoses();
         markCustomLayout();
         try { localStorage.setItem(SYNC_DRAFT_KEY, '1'); } catch (err) {}
         editorDirty = true;
@@ -3350,7 +3455,7 @@
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
       const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
-      const APP_VERSION = '2026-12-24.10';
+      const APP_VERSION = '2026-12-24.11';
       let staleVersion = false;
       // Halaman versi lama (cache browser) tidak boleh menerbitkan setup acak.
       (async () => {
@@ -3549,6 +3654,7 @@
           renderQuickList();
           rebuildStands(true);
           refreshMultiSelection();
+          rebuildHoses();
         }
         if (selectedItemKey && ITEM_CATALOG[selectedItemKey] && !ITEM_CATALOG[selectedItemKey].deleted) {
           openInfoCard(selectedItemKey);
