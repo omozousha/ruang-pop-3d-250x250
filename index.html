@@ -2419,6 +2419,7 @@
 
       selGrid.addEventListener('change', () => {
         gridStepCm = Number(selGrid.value);
+        scheduleAutosave();
         showToast(gridStepCm > 0 ? `Grid snap tersembunyi: ${gridStepCm} cm.` : 'Grid snap dimatikan (geser bebas).');
       });
 
@@ -2429,24 +2430,28 @@
         item.label = icEditLabel.value || item.label;
         icTitle.textContent = item.label;
         renderQuickList();
+        scheduleAutosave();
       });
       icEditBadge.addEventListener('input', () => {
         if (!selectedItemKey) return;
         const item = ITEM_CATALOG[selectedItemKey];
         item.badge = icEditBadge.value || item.badge;
         icBadge.textContent = item.badge;
+        scheduleAutosave();
       });
       icEditLoc.addEventListener('input', () => {
         if (!selectedItemKey) return;
         const item = ITEM_CATALOG[selectedItemKey];
         item.customLoc = icEditLoc.value;
         icLoc.textContent = item.customLoc || '-';
+        scheduleAutosave();
       });
       icEditDesc.addEventListener('input', () => {
         if (!selectedItemKey) return;
         const item = ITEM_CATALOG[selectedItemKey];
         item.desc = icEditDesc.value;
         icDesc.textContent = item.desc;
+        scheduleAutosave();
       });
 
       [icEditW, icEditD, icEditH].forEach((inp) => {
@@ -2454,6 +2459,7 @@
           if (!selectedItemKey) return;
           applyItemDimensionsCm(selectedItemKey, icEditW.value, icEditD.value, icEditH.value);
           resolvePhysics(selectedItemKey);
+          scheduleAutosave();
         });
       });
 
@@ -2472,6 +2478,7 @@
           icEditPZ.value = Math.round(nz * 100);
           selectionBox.setFromObject(item.obj);
           resolvePhysics(selectedItemKey);
+          scheduleAutosave();
         });
       });
 
@@ -2489,6 +2496,7 @@
         if (selectedItemKey && ITEM_CATALOG[selectedItemKey]?.isRoomShell) {
           openInfoCard(selectedItemKey);
         }
+        scheduleAutosave();
         showToast(`Ukuran ruangan diperbarui: ${wCm} × ${dCm} × ${hCm} cm (tebal ${tCm} cm).`);
       });
 
@@ -2546,6 +2554,7 @@
         physicsEnabled = !physicsEnabled;
         btnPhysics.textContent = physicsEnabled ? 'Physics / Gravitasi: ON' : 'Physics / Gravitasi: OFF';
         btnPhysics.classList.toggle('active', physicsEnabled);
+        scheduleAutosave();
         if (physicsEnabled) {
           resolvePhysics();
           showToast('Physics Simulation aktif — item di atas dudukan otomatis mengikuti tinggi dudukan.');
@@ -2751,6 +2760,7 @@
         const newKey = spawnCustomItem(type);
         setEditMode(true, true);
         openInfoCard(newKey);
+        scheduleAutosave();
         showToast(`Item "${ITEM_CATALOG[newKey].label}" ditambahkan. Seret untuk memindahkan!`);
       });
 
@@ -2791,11 +2801,27 @@
         try {
           const data = collectEditorState();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          editorDirty = false;
           if (!silent) showToast('Semua perubahan berhasil disimpan ke browser!');
         } catch (err) {
           showToast('Gagal menyimpan data ke localStorage.');
         }
       }
+
+      // Autosave: setiap edit langsung tersimpan (debounce), jadi refresh
+      // tanpa klik Simpan pun tidak mengembalikan ke default.
+      let autosaveTimer = null;
+      let suppressAutosave = false;
+      let editorDirty = false;
+      function scheduleAutosave() {
+        if (suppressAutosave) return;
+        editorDirty = true;
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => saveEditorState(true), 350);
+      }
+      window.addEventListener('beforeunload', () => {
+        if (editorDirty && !suppressAutosave) saveEditorState(true);
+      });
 
       function applyEditorState(data) {
         if (!data || typeof data !== 'object') return false;
@@ -2805,6 +2831,10 @@
           WALL_H = Math.max(1.5, Number(data.room.h) || 2.2);
           WALL_T = Math.max(0.05, Number(data.room.t) || 0.1);
           updateRoomShellGeometry();
+          if (roomWInput) roomWInput.value = Math.round(ROOM_W * 100);
+          if (roomDInput) roomDInput.value = Math.round(ROOM_D * 100);
+          if (roomHInput) roomHInput.value = Math.round(WALL_H * 100);
+          if (roomTInput) roomTInput.value = Math.round(WALL_T * 100);
         }
         if (data.gridStepCm !== undefined) {
           gridStepCm = Number(data.gridStepCm);
@@ -2814,6 +2844,10 @@
           physicsEnabled = !!data.physicsEnabled;
           btnPhysics.textContent = physicsEnabled ? 'Physics / Gravitasi: ON' : 'Physics / Gravitasi: OFF';
           btnPhysics.classList.toggle('active', physicsEnabled);
+        }
+        if (data.currentLayout && LAYOUTS[data.currentLayout]) {
+          currentLayout = data.currentLayout;
+          if (selLayout) selLayout.value = currentLayout;
         }
         if (data.standMode) {
           standMode = data.standMode;
@@ -2858,6 +2892,7 @@
           });
           rebuildClickableList();
           renderQuickList();
+          rebuildStands();
         }
         if (selectedItemKey && ITEM_CATALOG[selectedItemKey] && !ITEM_CATALOG[selectedItemKey].deleted) {
           openInfoCard(selectedItemKey);
@@ -2897,6 +2932,9 @@
       });
 
       btnResetData.addEventListener('click', () => {
+        suppressAutosave = true;
+        editorDirty = false;
+        clearTimeout(autosaveTimer);
         localStorage.removeItem(STORAGE_KEY);
         window.location.reload();
       });
@@ -2906,6 +2944,7 @@
         btnStandMode.textContent = standMode === 'L' ? 'Dudukan: Letter-L' : 'Dudukan: Per Unit';
         btnStandMode.classList.toggle('active', standMode === 'L');
         rebuildStands();
+        scheduleAutosave();
         showToast(standMode === 'L' ? 'Dudukan berubah menjadi rangka Letter-L menyatu.' : 'Dudukan kembali menjadi per unit terpisah.');
         if (selectedItemKey === 'el' || (selectedItemKey && selectedItemKey.startsWith('dudukan'))) openInfoCard(selectedItemKey);
       }
@@ -3107,6 +3146,7 @@
         if (pointers.size === 0) {
           if (isDraggingItem && selectedItemKey) {
             resolvePhysics(selectedItemKey);
+            scheduleAutosave();
           }
           controls.isDragging = false;
           isDraggingItem = false;
@@ -3218,7 +3258,7 @@
       });
 
       btnStandMode.addEventListener('click', toggleStandMode);
-      selLayout.addEventListener('change', (e) => applyLayout(e.target.value));
+      selLayout.addEventListener('change', (e) => { applyLayout(e.target.value); scheduleAutosave(); });
       btnDoor.addEventListener('click', toggleDoor);
       btnAC.addEventListener('click', toggleAC);
 
