@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026-12-24.5" />
+  <meta name="app-version" content="2026-12-24.6" />
   <title>Model 3D Ruang POP 250 cm × 250 cm</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -158,7 +158,10 @@
 
         <!-- Item Dimensions in CM -->
         <div id="ic-dim-editor" class="bg-white/60 rounded-xl p-2 border border-[#9a5628]/15">
-          <div class="text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e] mb-1">Dimensi (Panjang · Lebar · Tinggi)</div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e]">Dimensi (Panjang · Lebar · Tinggi)</span>
+            <button id="ic-btn-lock-dim" type="button" class="ctrl-btn px-2 py-0.5 rounded-md text-[9.5px] font-semibold border border-[#9a5628]/25 bg-white/80 text-[#4c2e2b] hover:bg-[#f7dfd3]" title="Kunci dimensi item ini supaya tidak berubah">🔓 Kunci</button>
+          </div>
           <div class="grid grid-cols-3 gap-1.5">
             <div>
               <label id="lbl-dim-w" class="block text-[9px] text-[#7a524c]">Panjang (cm)</label>
@@ -2284,6 +2287,7 @@
       const icEditLoc = document.getElementById('ic-edit-loc');
       const icEditDesc = document.getElementById('ic-edit-desc');
       const icEditW = document.getElementById('ic-edit-w');
+      const icBtnLockDim = document.getElementById('ic-btn-lock-dim');
       const icEditD = document.getElementById('ic-edit-d');
       const icEditH = document.getElementById('ic-edit-h');
       const icEditPX = document.getElementById('ic-edit-px');
@@ -2396,11 +2400,19 @@
           icPosEditor.classList.remove('hidden');
           icBtnDelete.classList.remove('hidden');
         }
+        const locked = !!item.dimLocked;
+        [icEditW, icEditD, icEditH].forEach((inp) => { inp.disabled = locked; inp.classList.toggle('opacity-50', locked); });
+        if (icBtnLockDim) {
+          icBtnLockDim.textContent = locked ? '🔒 Terkunci' : '🔓 Kunci';
+          icBtnLockDim.classList.toggle('bg-amber-500', locked);
+          icBtnLockDim.classList.toggle('text-white', locked);
+        }
       }
 
-      function applyItemDimensionsCm(key, wCm, dCm, hCm) {
+      function applyItemDimensionsCm(key, wCm, dCm, hCm, force = false) {
         const item = ITEM_CATALOG[key];
         if (!item) return;
+        if (item.dimLocked && !force) return;
         wCm = Math.max(1, Number(wCm) || 1);
         dCm = Math.max(1, Number(dCm) || 1);
         hCm = Math.max(1, Number(hCm) || 1);
@@ -2591,9 +2603,29 @@
         scheduleAutosave();
       });
 
+      if (icBtnLockDim) icBtnLockDim.addEventListener('click', () => {
+        if (!selectedItemKey) return;
+        const item = ITEM_CATALOG[selectedItemKey];
+        if (!item || item.isRoomShell) { showToast('Dimensi tembok/lantai tidak dikunci dari sini.'); return; }
+        const next = !item.dimLocked;
+        const keys = multiSelectedKeys.size > 1 ? [...multiSelectedKeys] : [selectedItemKey];
+        let count = 0;
+        keys.forEach((key) => {
+          const it = ITEM_CATALOG[key];
+          if (!it || it.isRoomShell) return;
+          it.dimLocked = next;
+          count++;
+        });
+        populateEditInputs(selectedItemKey);
+        scheduleAutosave();
+        showToast(next ? `Dimensi ${count} item dikunci.` : `Kunci dimensi ${count} item dibuka.`);
+      });
+
       [icEditW, icEditD, icEditH].forEach((inp) => {
         inp.addEventListener('change', () => {
           if (!selectedItemKey) return;
+          const item = ITEM_CATALOG[selectedItemKey];
+          if (item && item.dimLocked) { populateEditInputs(selectedItemKey); showToast('Dimensi terkunci. Buka kunci dulu untuk mengubah.'); return; }
           applyItemDimensionsCm(selectedItemKey, icEditW.value, icEditD.value, icEditH.value);
           resolvePhysics(selectedItemKey);
           scheduleAutosave();
@@ -2729,7 +2761,7 @@
           item.obj.visible = true;
           item.obj.position.set(snap.pos.x, snap.pos.y, snap.pos.z);
           item.obj.rotation.y = snap.rotY;
-          applyItemDimensionsCm(key, snap.dimCm.w, snap.dimCm.d, snap.dimCm.h);
+          applyItemDimensionsCm(key, snap.dimCm.w, snap.dimCm.d, snap.dimCm.h, true);
           resolvePhysics(key);
         }
         renderQuickList();
@@ -3052,6 +3084,7 @@
             desc: item.desc,
             customLoc: item.customLoc,
             deleted: !!item.deleted,
+            dimLocked: !!item.dimLocked,
             isCustom: !!item.isCustom,
             templateType: item.templateType || null,
             dimCm: item.dimCm || null,
@@ -3126,7 +3159,7 @@
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
       const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
-      const APP_VERSION = '2026-12-24.5';
+      const APP_VERSION = '2026-12-24.6';
       let staleVersion = false;
       // Halaman versi lama (cache browser) tidak boleh menerbitkan setup acak.
       (async () => {
@@ -3224,11 +3257,12 @@
           item.badge = snap.badge;
           item.desc = snap.desc;
           item.customLoc = snap.customLoc;
+          item.dimLocked = false;
           item.deleted = false;
           item.obj.visible = true;
           item.obj.position.set(snap.pos.x, snap.pos.y, snap.pos.z);
           item.obj.rotation.y = snap.rotY;
-          if (snap.dimCm) applyItemDimensionsCm(key, snap.dimCm.w, snap.dimCm.d, snap.dimCm.h);
+          if (snap.dimCm) applyItemDimensionsCm(key, snap.dimCm.w, snap.dimCm.d, snap.dimCm.h, true);
         });
       }
 
@@ -3294,6 +3328,7 @@
             if (saved.badge !== undefined) item.badge = saved.badge;
             if (saved.desc !== undefined) item.desc = saved.desc;
             if (saved.customLoc !== undefined) item.customLoc = saved.customLoc;
+            item.dimLocked = !!saved.dimLocked;
             if (saved.deleted) {
               item.deleted = true;
               item.obj.visible = false;
@@ -3316,7 +3351,7 @@
               item.obj.rotation.y = saved.rotY;
             }
             if (!item.isRoomShell && saved.dimCm) {
-              applyItemDimensionsCm(key, saved.dimCm.w, saved.dimCm.d, saved.dimCm.h);
+              applyItemDimensionsCm(key, saved.dimCm.w, saved.dimCm.d, saved.dimCm.h, true);
             }
           });
           rebuildClickableList();
