@@ -80,9 +80,10 @@
     <div class="glass-panel rounded-2xl px-3.5 py-2 min-w-0">
       <div class="flex items-center gap-2">
         <span class="inline-block w-2 h-2 rounded-full bg-[#e36478] shrink-0"></span>
-        <h1 class="text-xs sm:text-sm font-semibold tracking-tight text-[#3a2321] leading-none truncate">
+        <h1 id="header-room-title" class="text-xs sm:text-sm font-semibold tracking-tight text-[#3a2321] leading-none truncate">
           Ruang POP 250 × 250 cm
         </h1>
+        <span id="edit-mode-badge" class="hidden shrink-0 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500 text-white">Edit</span>
       </div>
       <p class="hidden sm:block text-[11px] text-[#7a524c] mt-1 leading-tight truncate">
         Tembok 1–4 · 2 AC Gree · 3 Rack · Genset + Tatakan · UPS
@@ -103,33 +104,115 @@
   </div>
 
   <!-- Item Detail Inspector Card (top-right) -->
-  <aside id="info-card" class="fixed top-4 right-4 z-20 w-[290px] max-w-[calc(100vw-32px)] hidden" aria-label="Detail item 3D">
+  <aside id="info-card" class="fixed top-4 right-4 z-20 w-[308px] max-w-[calc(100vw-32px)] max-h-[calc(100vh-32px)] overflow-y-auto hidden" aria-label="Detail item 3D">
     <div class="glass-panel rounded-2xl p-4 shadow-lg">
       <div class="flex items-start justify-between gap-2">
-        <div>
+        <div class="min-w-0">
           <span id="ic-badge" class="inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#c84f63]/12 text-[#a8384c]">Item</span>
-          <h2 id="ic-title" class="text-sm font-bold text-[#3a2321] mt-1 leading-snug">Pilih Item</h2>
+          <h2 id="ic-title" class="text-sm font-bold text-[#3a2321] mt-1 leading-snug break-words">Pilih Item</h2>
         </div>
-        <button id="ic-close" type="button" class="w-6 h-6 rounded-full hover:bg-[#f2d6cb] flex items-center justify-center text-[#6f4a45] text-sm font-bold" title="Tutup detail">×</button>
+        <button id="ic-close" type="button" class="w-6 h-6 shrink-0 rounded-full hover:bg-[#f2d6cb] flex items-center justify-center text-[#6f4a45] text-sm font-bold" title="Tutup detail">×</button>
       </div>
-      <div class="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px]">
-        <div class="bg-white/60 rounded-lg px-2.5 py-1.5 border border-[#9a5628]/10">
-          <div class="text-[#8a655e] text-[10px]">Posisi</div>
-          <div id="ic-loc" class="font-semibold text-[#3a2321]">-</div>
+
+      <!-- View Mode -->
+      <div id="ic-view-panel">
+        <div class="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px]">
+          <div class="bg-white/60 rounded-lg px-2.5 py-1.5 border border-[#9a5628]/10">
+            <div class="text-[#8a655e] text-[10px]">Posisi</div>
+            <div id="ic-loc" class="font-semibold text-[#3a2321]">-</div>
+          </div>
+          <div class="bg-white/60 rounded-lg px-2.5 py-1.5 border border-[#9a5628]/10">
+            <div class="text-[#8a655e] text-[10px]">P × L × T (cm)</div>
+            <div id="ic-dim" class="font-semibold text-[#3a2321]">-</div>
+          </div>
         </div>
-        <div class="bg-white/60 rounded-lg px-2.5 py-1.5 border border-[#9a5628]/10">
-          <div class="text-[#8a655e] text-[10px]">Dimensi</div>
-          <div id="ic-dim" class="font-semibold text-[#3a2321]">-</div>
+        <p id="ic-desc" class="text-[11.5px] text-[#5a3b36] leading-relaxed mt-2.5"></p>
+      </div>
+
+      <!-- Edit Mode Form -->
+      <div id="ic-edit-panel" class="hidden mt-2.5 space-y-2 text-[11px]">
+        <div class="grid grid-cols-2 gap-1.5">
+          <div>
+            <label class="block text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e] mb-0.5">Nama Item</label>
+            <input id="ic-edit-label" type="text" class="w-full px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/90 text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e] mb-0.5">Kategori / Badge</label>
+            <input id="ic-edit-badge" type="text" class="w-full px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/90 text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e] mb-0.5">Lokasi / Keterangan Letak</label>
+          <input id="ic-edit-loc" type="text" class="w-full px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/90 text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+        </div>
+        <div>
+          <label class="block text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e] mb-0.5">Informasi / Deskripsi</label>
+          <textarea id="ic-edit-desc" rows="2" class="w-full px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/90 text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63] resize-y"></textarea>
+        </div>
+
+        <!-- Item Dimensions in CM -->
+        <div id="ic-dim-editor" class="bg-white/60 rounded-xl p-2 border border-[#9a5628]/15">
+          <div class="text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e] mb-1">Dimensi (Panjang · Lebar · Tinggi)</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div>
+              <label id="lbl-dim-w" class="block text-[9px] text-[#7a524c]">Panjang (cm)</label>
+              <input id="ic-edit-w" type="number" step="1" min="1" class="w-full px-1.5 py-1 rounded-md border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+            </div>
+            <div>
+              <label id="lbl-dim-d" class="block text-[9px] text-[#7a524c]">Lebar (cm)</label>
+              <input id="ic-edit-d" type="number" step="1" min="1" class="w-full px-1.5 py-1 rounded-md border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+            </div>
+            <div>
+              <label id="lbl-dim-h" class="block text-[9px] text-[#7a524c]">Tinggi (cm)</label>
+              <input id="ic-edit-h" type="number" step="1" min="1" class="w-full px-1.5 py-1 rounded-md border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Position & Rotation Editor -->
+        <div id="ic-pos-editor" class="bg-white/60 rounded-xl p-2 border border-[#9a5628]/15">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e]">Posisi (cm) &amp; Rotasi (°)</span>
+            <span class="text-[9px] text-[#8a655e]">Seret objek di 3D</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <div>
+              <label class="block text-[8.5px] text-[#7a524c]">Panjang</label>
+              <input id="ic-edit-px" type="number" step="1" class="w-full px-1 py-1 rounded-md border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+            </div>
+            <div>
+              <label class="block text-[8.5px] text-[#7a524c]">Tinggi</label>
+              <input id="ic-edit-py" type="number" step="1" class="w-full px-1 py-1 rounded-md border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+            </div>
+            <div>
+              <label class="block text-[8.5px] text-[#7a524c]">Lebar</label>
+              <input id="ic-edit-pz" type="number" step="1" class="w-full px-1 py-1 rounded-md border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+            </div>
+            <div>
+              <label class="block text-[8.5px] text-[#7a524c]">Rot°</label>
+              <input id="ic-edit-rot" type="number" step="15" class="w-full px-1 py-1 rounded-md border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-1.5 pt-0.5">
+          <button id="ic-btn-save" type="button" class="ctrl-btn flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Simpan</button>
+          <button id="ic-btn-reset-item" type="button" class="ctrl-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-white/80 text-[#4c2e2b] hover:bg-[#f7dfd3] border border-[#9a5628]/25" title="Kembalikan item ini ke ukuran & posisi awal">Reset</button>
+          <button id="ic-btn-delete" type="button" class="ctrl-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-red-500/15 text-red-700 hover:bg-red-500/25 border border-red-500/25">Hapus</button>
         </div>
       </div>
-      <p id="ic-desc" class="text-[11.5px] text-[#5a3b36] leading-relaxed mt-2.5"></p>
+
       <div id="ic-actions" class="mt-3 flex flex-wrap gap-1.5">
         <button id="ic-focus" type="button" class="ctrl-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#c84f63] text-white hover:bg-[#b24154]">Fokus Kamera</button>
+        <button id="ic-toggle-edit" type="button" class="ctrl-btn px-2.5 py-1 rounded-lg text-[11px] font-medium border border-amber-600/30 bg-amber-50 text-amber-800 hover:bg-amber-100">Edit Item</button>
         <button id="ic-extra" type="button" class="ctrl-btn hidden px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[#9a5628]/25 bg-white/75 text-[#3a2321] hover:bg-[#f7dfd3]"></button>
       </div>
       <div class="mt-3 pt-2.5 border-t border-[#9a5628]/12">
-        <div class="text-[10px] font-semibold text-[#8a655e] uppercase tracking-wider mb-1.5">Pilih Cepat Item</div>
-        <div id="ic-quick-list" class="flex flex-wrap gap-1"></div>
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="text-[10px] font-semibold text-[#8a655e] uppercase tracking-wider">Pilih Cepat Item</div>
+          <span id="ic-item-count" class="text-[9.5px] text-[#8a655e]"></span>
+        </div>
+        <div id="ic-quick-list" class="flex flex-wrap gap-1 max-h-28 overflow-y-auto pr-0.5"></div>
       </div>
     </div>
   </aside>
@@ -193,9 +276,85 @@
         </button>
       </section>
 
-      <!-- Section 4: Sidebar Quick Info Hint -->
+      <!-- Section 4: Mode Edit, Grid & Simpan -->
+      <section class="pt-3 border-t border-[#9a5628]/12">
+        <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[#8a655e] mb-2">Editor &amp; Penyimpanan</h3>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-edit-mode" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-semibold border border-amber-600/30 bg-amber-50 hover:bg-amber-100 text-amber-900">Mode Edit: Off</button>
+          <button id="btn-save-all" type="button" class="ctrl-btn px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-700/25 bg-emerald-600 hover:bg-emerald-700 text-white">Simpan</button>
+        </div>
+        <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
+          <label for="sel-grid" class="text-[#6f4a45] font-medium">Grid Geser (tersembunyi)</label>
+          <select id="sel-grid" class="px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/85 text-[#3a2321] text-[11px] outline-none cursor-pointer">
+            <option value="1">1 cm</option>
+            <option value="5" selected>5 cm</option>
+            <option value="10">10 cm</option>
+            <option value="0">Bebas</option>
+          </select>
+        </div>
+        <button id="btn-physics" type="button" class="ctrl-btn active w-full mt-2 px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-[#9a5628]/20 hover:bg-[#f7dfd3] text-[#4c2e2b]">
+          Physics / Gravitasi: ON
+        </button>
+        <div class="mt-2 grid grid-cols-3 gap-1">
+          <button id="btn-export-json" type="button" class="ctrl-btn px-2 py-1.5 rounded-lg text-[10px] font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b]">Export</button>
+          <label class="ctrl-btn px-2 py-1.5 rounded-lg text-[10px] font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b] text-center cursor-pointer">
+            Import
+            <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+          <button id="btn-reset-data" type="button" class="ctrl-btn px-2 py-1.5 rounded-lg text-[10px] font-medium border border-red-500/25 bg-red-50 hover:bg-red-100 text-red-700">Reset</button>
+        </div>
+      </section>
+
+      <!-- Section 5: Dimensi Ruangan & Tembok (cm) -->
+      <section class="pt-3 border-t border-[#9a5628]/12">
+        <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[#8a655e] mb-2">Dimensi Ruangan &amp; Tembok (cm)</h3>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <div>
+            <label class="block text-[9.5px] text-[#7a524c] mb-0.5">Panjang (cm)</label>
+            <input id="room-w-cm" type="number" step="5" min="120" max="800" value="250" class="w-full px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/85 text-[#3a2321] text-xs outline-none focus:border-[#c84f63]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] text-[#7a524c] mb-0.5">Lebar (cm)</label>
+            <input id="room-d-cm" type="number" step="5" min="120" max="800" value="250" class="w-full px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/85 text-[#3a2321] text-xs outline-none focus:border-[#c84f63]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] text-[#7a524c] mb-0.5">Tinggi Tembok cm</label>
+            <input id="room-h-cm" type="number" step="5" min="150" max="500" value="220" class="w-full px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/85 text-[#3a2321] text-xs outline-none focus:border-[#c84f63]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] text-[#7a524c] mb-0.5">Tebal Tembok cm</label>
+            <input id="room-t-cm" type="number" step="1" min="5" max="40" value="10" class="w-full px-2 py-1 rounded-lg border border-[#9a5628]/25 bg-white/85 text-[#3a2321] text-xs outline-none focus:border-[#c84f63]" />
+          </div>
+        </div>
+        <button id="btn-apply-room" type="button" class="ctrl-btn w-full mt-2 px-3 py-1.5 rounded-xl text-xs font-medium border border-[#9a5628]/20 bg-white/80 hover:bg-[#f7dfd3] text-[#3a2321]">
+          Terapkan Ukuran Ruangan
+        </button>
+      </section>
+
+      <!-- Section 6: Tambah Item Baru -->
+      <section class="pt-3 border-t border-[#9a5628]/12">
+        <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[#8a655e] mb-2">Tambah Item ke Ruangan</h3>
+        <select id="sel-add-item" class="w-full px-2.5 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/25 bg-white/85 text-[#4c2e2b] outline-none cursor-pointer">
+          <option value="open_rack_2post">Open Rack 2-Post + Duct Kosongan (50×70×200 cm)</option>
+          <option value="rack_open">Rack Open Frame (52×44×156 cm)</option>
+          <option value="cabinet">Rack Cabinet Tertutup (60×50×160 cm)</option>
+          <option value="dudukan">Dudukan Besi Hollow (60×50×24 cm)</option>
+          <option value="battery">Battery UPS 4× VRLA (38×30×19 cm)</option>
+          <option value="ac_indoor">AC Indoor Split (68×18×24 cm)</option>
+          <option value="genset">Genset Portable (60×44×46 cm)</option>
+          <option value="panel_mcb">Panel MCB / Distribusi (40×16×50 cm)</option>
+          <option value="router_box">Box Router / Switch (32×22×8 cm)</option>
+          <option value="table">Meja Kerja / Konsol (90×50×75 cm)</option>
+          <option value="custom_box">Kotak Custom / Box (40×40×40 cm)</option>
+        </select>
+        <button id="btn-add-item" type="button" class="ctrl-btn w-full mt-2 px-3 py-2 rounded-xl text-xs font-semibold bg-[#c84f63] hover:bg-[#b24154] text-white">
+          + Tambah Item
+        </button>
+      </section>
+
+      <!-- Section 7: Sidebar Quick Info Hint -->
       <section class="pt-3 border-t border-[#9a5628]/12 text-[11px] text-[#7a524c] leading-relaxed">
-        Klik langsung objek di ruang 3D (rack, AC, genset, baterai, termostat, CCTV, grounding, tray, atau pintu) untuk membuka kartu detail spesifikasi.
+        Aktifkan <strong>Mode Edit</strong> untuk menyeret item langsung di ruang 3D (dengan grid snap tersembunyi), mengubah ukuran dalam cm, mengganti nama/info, menambah item baru, dan menyimpan perubahan.
       </section>
     </div>
   </aside>
@@ -205,21 +364,21 @@
       const container = document.getElementById('canvas-container');
 
       // --- Room Dimensions (1 unit = 1 meter = 100 cm) ---
-      const ROOM_W = 2.50;
-      const ROOM_D = 2.50;
-      const WALL_H = 2.20;
-      const WALL_T = 0.10;
+      let ROOM_W = 2.50;
+      let ROOM_D = 2.50;
+      let WALL_H = 2.20;
+      let WALL_T = 0.10;
       const FLOOR_T = 0.14;
-      const HX = ROOM_W / 2; // 1.25
-      const HZ = ROOM_D / 2; // 1.25
-      const wallExtZ = -HZ - WALL_T; // -1.35
+      let HX = ROOM_W / 2; // 1.25
+      let HZ = ROOM_D / 2; // 1.25
+      let wallExtZ = -HZ - WALL_T; // -1.35
 
       // Door opening on right wall (z = -HZ)
       const DOOR_W = 0.80;
       const DOOR_H = 1.82;
-      const DOOR_CENTER_X = 0.56;
-      const DOOR_X_MIN = DOOR_CENTER_X - DOOR_W / 2; // 0.16
-      const DOOR_X_MAX = DOOR_CENTER_X + DOOR_W / 2; // 0.96
+      let DOOR_CENTER_X = 0.56;
+      let DOOR_X_MIN = DOOR_CENTER_X - DOOR_W / 2; // 0.16
+      let DOOR_X_MAX = DOOR_CENTER_X + DOOR_W / 2; // 0.96
 
       // --- Scene ---
       const scene = new THREE.Scene();
@@ -362,48 +521,145 @@
       const roomGroup = new THREE.Group();
       scene.add(roomGroup);
 
-      // --- 1. FLOOR SLAB (250 cm x 250 cm interior) ---
-      const totalW = ROOM_W + WALL_T;
-      const totalD = ROOM_D + WALL_T;
-      roomGroup.add(createBox(
+      // --- 1. FLOOR SLAB (dynamic cm) ---
+      let totalW = ROOM_W + WALL_T;
+      let totalD = ROOM_D + WALL_T;
+      const floorGroup = new THREE.Group();
+      floorGroup.name = 'lantai';
+      roomGroup.add(floorGroup);
+      const floorSlabMesh = createBox(
         totalW, FLOOR_T, totalD,
         [floorSideLightMat, floorSideMat, floorTopMat, floorSideMat, floorSideMat, floorSideLightMat],
         -WALL_T / 2, -FLOOR_T / 2, -WALL_T / 2, false, true
-      ));
+      );
+      floorGroup.add(floorSlabMesh);
 
-      const floorBorder = new THREE.LineSegments(
+      let floorBorder = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.BoxGeometry(ROOM_W, 0.002, ROOM_D)),
         new THREE.LineBasicMaterial({ color: 0xb7aca0, transparent: true, opacity: 0.5 })
       );
       floorBorder.position.set(0, 0.001, 0);
       roomGroup.add(floorBorder);
 
-      // --- 2. LEFT WALL (solid, no windows) ---
-      roomGroup.add(createBox(
+      // --- 2. LEFT WALL (Tembok 4 - solid, no windows) ---
+      const leftWallGroup = new THREE.Group();
+      leftWallGroup.name = 'tembok4';
+      roomGroup.add(leftWallGroup);
+      const leftWallMesh = createBox(
         WALL_T, WALL_H, totalD,
         [wallLeftShadowMat, wallExteriorMat, wallCapTopMat, wallExteriorMat, wallExteriorMat, wallExteriorMat],
         -HX - WALL_T / 2, WALL_H / 2, -WALL_T / 2, true, true
-      ));
+      );
+      leftWallGroup.add(leftWallMesh);
 
-      // --- 3. RIGHT WALL (with door opening) ---
+      // --- 3. RIGHT WALL (Tembok 3 - with door opening) ---
+      const rightWallGroup = new THREE.Group();
+      rightWallGroup.name = 'tembok3';
+      roomGroup.add(rightWallGroup);
       const rightWallMats = [wallExteriorMat, wallExteriorMat, wallCapTopMat, wallExteriorMat, wallCoralInnerMat, wallExteriorMat];
-      const rwLeftW = DOOR_X_MIN - (-HX);
-      roomGroup.add(createBox(rwLeftW, WALL_H, WALL_T, rightWallMats, -HX + rwLeftW / 2, WALL_H / 2, -HZ - WALL_T / 2, true, true));
-      const rwRightW = HX - DOOR_X_MAX;
-      roomGroup.add(createBox(rwRightW, WALL_H, WALL_T, rightWallMats, DOOR_X_MAX + rwRightW / 2, WALL_H / 2, -HZ - WALL_T / 2, true, true));
-      const rwTopH = WALL_H - DOOR_H;
-      roomGroup.add(createBox(DOOR_W, rwTopH, WALL_T, rightWallMats, DOOR_CENTER_X, DOOR_H + rwTopH / 2, -HZ - WALL_T / 2, true, true));
+      const rwLeftMesh = createBox(Math.max(0.1, DOOR_X_MIN - (-HX)), WALL_H, WALL_T, rightWallMats, 0, WALL_H / 2, 0, true, true);
+      const rwRightMesh = createBox(Math.max(0.1, HX - DOOR_X_MAX), WALL_H, WALL_T, rightWallMats, 0, WALL_H / 2, 0, true, true);
+      const rwTopMesh = createBox(DOOR_W, Math.max(0.05, WALL_H - DOOR_H), WALL_T, rightWallMats, 0, 0, 0, true, true);
+      rightWallGroup.add(rwLeftMesh, rwRightMesh, rwTopMesh);
 
       // --- 4. WOODEN GLASS DOOR ---
       const frameThick = 0.065;
+      const innerJambThick = 0.025;
+      const doorFrameGroup = new THREE.Group();
+      roomGroup.add(doorFrameGroup);
+      const dfLeft = createBox(frameThick, DOOR_H + frameThick, WALL_T + 0.036, woodMat, 0, (DOOR_H + frameThick) / 2, 0);
+      const dfRight = createBox(frameThick, DOOR_H + frameThick, WALL_T + 0.036, woodMat, 0, (DOOR_H + frameThick) / 2, 0);
+      const dfTop = createBox(DOOR_W, frameThick, WALL_T + 0.036, woodMat, 0, DOOR_H + frameThick / 2, 0);
+      const dfJambL = createBox(innerJambThick, DOOR_H, WALL_T + 0.016, woodDarkMat, 0, DOOR_H / 2, 0);
+      const dfJambR = createBox(innerJambThick, DOOR_H, WALL_T + 0.016, woodDarkMat, 0, DOOR_H / 2, 0);
+      doorFrameGroup.add(dfLeft, dfRight, dfTop, dfJambL, dfJambR);
       const frameDepth = WALL_T + 0.036;
       const frameZ = -HZ - WALL_T / 2;
-      roomGroup.add(createBox(frameThick, DOOR_H + frameThick, frameDepth, woodMat, DOOR_X_MIN + frameThick / 2, (DOOR_H + frameThick) / 2, frameZ));
-      roomGroup.add(createBox(frameThick, DOOR_H + frameThick, frameDepth, woodMat, DOOR_X_MAX - frameThick / 2, (DOOR_H + frameThick) / 2, frameZ));
-      roomGroup.add(createBox(DOOR_W, frameThick, frameDepth, woodMat, DOOR_CENTER_X, DOOR_H + frameThick / 2, frameZ));
-      const innerJambThick = 0.025;
-      roomGroup.add(createBox(innerJambThick, DOOR_H, frameDepth - 0.02, woodDarkMat, DOOR_X_MIN + frameThick + innerJambThick / 2 - 0.015, DOOR_H / 2, frameZ));
-      roomGroup.add(createBox(innerJambThick, DOOR_H, frameDepth - 0.02, woodDarkMat, DOOR_X_MAX - frameThick - innerJambThick / 2 + 0.015, DOOR_H / 2, frameZ));
+
+      let doorPivotRef = null;
+      let rebuildDimGuidesFn = null;
+      function updateRoomShellGeometry() {
+        HX = ROOM_W / 2;
+        HZ = ROOM_D / 2;
+        wallExtZ = -HZ - WALL_T;
+        totalW = ROOM_W + WALL_T;
+        totalD = ROOM_D + WALL_T;
+
+        // Clamp door center nicely inside wall width
+        DOOR_CENTER_X = Math.max(-HX + DOOR_W / 2 + 0.12, Math.min(HX - DOOR_W / 2 - 0.12, DOOR_CENTER_X));
+        DOOR_X_MIN = DOOR_CENTER_X - DOOR_W / 2;
+        DOOR_X_MAX = DOOR_CENTER_X + DOOR_W / 2;
+
+        // Floor
+        floorSlabMesh.geometry.dispose();
+        floorSlabMesh.geometry = new THREE.BoxGeometry(totalW, FLOOR_T, totalD);
+        floorSlabMesh.position.set(-WALL_T / 2, -FLOOR_T / 2, -WALL_T / 2);
+
+        floorBorder.geometry.dispose();
+        floorBorder.geometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(ROOM_W, 0.002, ROOM_D));
+
+        // Left wall (Tembok 4)
+        leftWallMesh.geometry.dispose();
+        leftWallMesh.geometry = new THREE.BoxGeometry(WALL_T, WALL_H, totalD);
+        leftWallMesh.position.set(-HX - WALL_T / 2, WALL_H / 2, -WALL_T / 2);
+
+        // Right wall (Tembok 3)
+        const rwZ = -HZ - WALL_T / 2;
+        const lw = Math.max(0.05, DOOR_X_MIN - (-HX));
+        rwLeftMesh.geometry.dispose();
+        rwLeftMesh.geometry = new THREE.BoxGeometry(lw, WALL_H, WALL_T);
+        rwLeftMesh.position.set(-HX + lw / 2, WALL_H / 2, rwZ);
+
+        const rw = Math.max(0.05, HX - DOOR_X_MAX);
+        rwRightMesh.geometry.dispose();
+        rwRightMesh.geometry = new THREE.BoxGeometry(rw, WALL_H, WALL_T);
+        rwRightMesh.position.set(DOOR_X_MAX + rw / 2, WALL_H / 2, rwZ);
+
+        const th = Math.max(0.05, WALL_H - DOOR_H);
+        rwTopMesh.geometry.dispose();
+        rwTopMesh.geometry = new THREE.BoxGeometry(DOOR_W, th, WALL_T);
+        rwTopMesh.position.set(DOOR_CENTER_X, DOOR_H + th / 2, rwZ);
+
+        // Door frame
+        const fDepth = WALL_T + 0.036;
+        dfLeft.geometry.dispose();
+        dfLeft.geometry = new THREE.BoxGeometry(frameThick, DOOR_H + frameThick, fDepth);
+        dfLeft.position.set(DOOR_X_MIN + frameThick / 2, (DOOR_H + frameThick) / 2, rwZ);
+
+        dfRight.geometry.dispose();
+        dfRight.geometry = new THREE.BoxGeometry(frameThick, DOOR_H + frameThick, fDepth);
+        dfRight.position.set(DOOR_X_MAX - frameThick / 2, (DOOR_H + frameThick) / 2, rwZ);
+
+        dfTop.geometry.dispose();
+        dfTop.geometry = new THREE.BoxGeometry(DOOR_W, frameThick, fDepth);
+        dfTop.position.set(DOOR_CENTER_X, DOOR_H + frameThick / 2, rwZ);
+
+        dfJambL.geometry.dispose();
+        dfJambL.geometry = new THREE.BoxGeometry(innerJambThick, DOOR_H, fDepth - 0.02);
+        dfJambL.position.set(DOOR_X_MIN + frameThick + innerJambThick / 2 - 0.015, DOOR_H / 2, rwZ);
+
+        dfJambR.geometry.dispose();
+        dfJambR.geometry = new THREE.BoxGeometry(innerJambThick, DOOR_H, fDepth - 0.02);
+        dfJambR.position.set(DOOR_X_MAX - frameThick - innerJambThick / 2 + 0.015, DOOR_H / 2, rwZ);
+
+        if (doorPivotRef) {
+          doorPivotRef.position.set(DOOR_X_MIN + frameThick - 0.005, 0, rwZ + 0.012);
+        }
+
+        // Update header title & sidebar inputs
+        const hdrTitle = document.getElementById('header-room-title');
+        if (hdrTitle) hdrTitle.textContent = `Ruang POP ${Math.round(ROOM_W * 100)} × ${Math.round(ROOM_D * 100)} cm`;
+        const iw = document.getElementById('room-w-cm');
+        const id = document.getElementById('room-d-cm');
+        const ih = document.getElementById('room-h-cm');
+        const it = document.getElementById('room-t-cm');
+        if (iw) iw.value = Math.round(ROOM_W * 100);
+        if (id) id.value = Math.round(ROOM_D * 100);
+        if (ih) ih.value = Math.round(WALL_H * 100);
+        if (it) it.value = Math.round(WALL_T * 100);
+        if (rebuildDimGuidesFn) rebuildDimGuidesFn();
+      }
+      updateRoomShellGeometry();
 
       const leafClearW = DOOR_W - frameThick * 2 + 0.01;
       const leafClearH = DOOR_H - 0.005;
@@ -415,6 +671,7 @@
       const midRailY = leafClearH * 0.37;
 
       const doorPivot = new THREE.Group();
+      doorPivotRef = doorPivot;
       doorPivot.position.set(DOOR_X_MIN + frameThick - 0.005, 0, frameZ + 0.012);
       roomGroup.add(doorPivot);
       const doorLeaf = new THREE.Group();
@@ -793,6 +1050,7 @@
       const standsLayer = new THREE.Group();
       roomGroup.add(standsLayer);
       const otbStand = createSteelStand(OTB_SW, OTB_SD, OTB_SH);
+      otbStand.name = 'dudukan03';
       otbStand.position.set(0.76, 0, HZ - OTB_SD / 2);
       otbStand.rotation.y = Math.PI / 2;
       standsLayer.add(otbStand);
@@ -834,6 +1092,7 @@
       // 6B. RACK DWDM — Huawei OptiX Black Perforated Mesh Cabinet (middle z = -0.14)
       const DW_SW = 0.56, DW_SD = 0.50, DW_SH = 0.24;
       const dwdmStand = createSteelStand(DW_SW, DW_SD, DW_SH);
+      dwdmStand.name = 'dudukan02';
       dwdmStand.position.set(0.0, 0, HZ - DW_SD / 2);
       dwdmStand.rotation.y = Math.PI / 2;
       standsLayer.add(dwdmStand);
@@ -919,6 +1178,7 @@
       // 6C. RACK ELECTRICAL (EMPTY) on Black Steel Stand (front-left z = +0.58)
       const EL_SW = 0.60, EL_SD = 0.50, EL_SH = 0.24;
       const elStand = createSteelStand(EL_SW, EL_SD, EL_SH);
+      elStand.name = 'dudukan01';
       elStand.position.set(-0.76, 0, HZ - EL_SD / 2);
       elStand.rotation.y = Math.PI / 2;
       standsLayer.add(elStand);
@@ -1134,6 +1394,7 @@
       // --- 11. BATTERY UPS (4x black VRLA batteries in 2x2 cluster with blue/black jumpers) ---
       const BATT_SW = 0.48, BATT_SD = 0.36, BATT_SH = 0.24;
       const battStand = createSteelStand(BATT_SW, BATT_SD, BATT_SH);
+      battStand.name = 'dudukan05';
       battStand.position.set(HX - BATT_SD / 2 - 0.02, 0, -0.08);
       standsLayer.add(battStand);
 
@@ -1184,6 +1445,7 @@
       // --- 12. GENSET — Loncin LCD6800 Portable Generator (front-right open area) ---
       const GEN_SW = 0.68, GEN_SD = 0.52, GEN_SH = 0.24;
       const genStand = createSteelStand(GEN_SW, GEN_SD, GEN_SH);
+      genStand.name = 'dudukan04';
       genStand.position.set(-HX + GEN_SD / 2 + 0.02, 0, -0.32);
       standsLayer.add(genStand);
 
@@ -1315,10 +1577,6 @@
         dimsGroup.add(sp);
       }
 
-      addDimLine([-HX, 0.01, HZ + 0.28], [HX, 0.01, HZ + 0.28], '250 cm', [0, 0.06, HZ + 0.44]);
-      addDimLine([HX + 0.28, 0.01, -HZ], [HX + 0.28, 0.01, HZ], '250 cm', [HX + 0.48, 0.06, 0]);
-      addDimLine([-HX - 0.30, 0, HZ], [-HX - 0.30, WALL_H, HZ], '220 cm', [-HX - 0.48, WALL_H / 2, HZ]);
-
       function makeWallTag(text, x, y, z) {
         const tex = makeCanvasTex(256, 72, (ctx) => {
           ctx.fillStyle = 'rgba(200, 79, 99, 0.92)';
@@ -1336,10 +1594,31 @@
         sp.renderOrder = 11;
         dimsGroup.add(sp);
       }
-      makeWallTag('Tembok 1', 0, 0.08, HZ + 1.04);
-      makeWallTag('Tembok 2', HX + 1.04, 0.08, 0);
-      makeWallTag('Tembok 3', 0, WALL_H + 0.28, -HZ - 0.10);
-      makeWallTag('Tembok 4', -HX - 0.10, WALL_H + 0.28, 0);
+
+      function rebuildDimGuides() {
+        while (dimsGroup.children.length > 0) {
+          const ch = dimsGroup.children[0];
+          if (ch.geometry) ch.geometry.dispose();
+          if (ch.material) {
+            if (ch.material.map) ch.material.map.dispose();
+            ch.material.dispose();
+          }
+          dimsGroup.remove(ch);
+        }
+        const wCm = Math.round(ROOM_W * 100);
+        const dCm = Math.round(ROOM_D * 100);
+        const hCm = Math.round(WALL_H * 100);
+        addDimLine([-HX, 0.01, HZ + 0.28], [HX, 0.01, HZ + 0.28], `${wCm} cm`, [0, 0.06, HZ + 0.44]);
+        addDimLine([HX + 0.28, 0.01, -HZ], [HX + 0.28, 0.01, HZ], `${dCm} cm`, [HX + 0.48, 0.06, 0]);
+        addDimLine([-HX - 0.30, 0, HZ], [-HX - 0.30, WALL_H, HZ], `${hCm} cm`, [-HX - 0.48, WALL_H / 2, HZ]);
+
+        makeWallTag('Tembok 1', 0, 0.08, HZ + 1.04);
+        makeWallTag('Tembok 2', HX + 1.04, 0.08, 0);
+        makeWallTag('Tembok 3', 0, WALL_H + 0.28, -HZ - WALL_T);
+        makeWallTag('Tembok 4', -HX - WALL_T, WALL_H + 0.28, 0);
+      }
+      rebuildDimGuidesFn = rebuildDimGuides;
+      rebuildDimGuides();
 
       // --- FEATURE 1, 2, 3: STAND MODE (Per Unit / Letter-L), CLICK-TO-INSPECT, 3 RECOMMENDED LAYOUTS ---
       let standMode = 'unit'; // 'unit' | 'L'
@@ -1543,7 +1822,58 @@
         if (!silent) showToast(`${cfg.name} — ${cfg.note}`);
       }
 
-      // Catalog of clickable inspectable items
+      // --- EDITOR STATE & PERSISTENCE ---
+      const STORAGE_KEY = 'ruang_pop_3d_editor_state_v1';
+      let editMode = false;
+      let gridStepCm = 5; // Invisible snap grid step in cm (0 = free)
+      let physicsEnabled = true; // Gravity & auto-stacking simulation
+      let customItemCounter = 1;
+      let isDraggingItem = false;
+      const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const dragIntersect = new THREE.Vector3();
+      const dragOffset = new THREE.Vector3();
+
+      function snapValCm(cmVal) {
+        if (!gridStepCm || gridStepCm <= 0) return Math.round(cmVal);
+        return Math.round(cmVal / gridStepCm) * gridStepCm;
+      }
+
+      // Compute clean unscaled base dimensions in meters (for dynamic cm resizing)
+      function measureBaseSize(obj) {
+        const prevScale = obj.scale.clone();
+        const prevRot = obj.rotation.clone();
+        obj.scale.set(1, 1, 1);
+        obj.rotation.set(0, 0, 0);
+        obj.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(obj);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        obj.scale.copy(prevScale);
+        obj.rotation.copy(prevRot);
+        obj.updateMatrixWorld(true);
+        size.x = Math.max(0.02, size.x);
+        size.y = Math.max(0.02, size.y);
+        size.z = Math.max(0.02, size.z);
+        return size;
+      }
+
+      function formatDimCm(w, d, h) {
+        return `${Math.round(w)} × ${Math.round(d)} × ${Math.round(h)} cm`;
+      }
+
+      function parseDimToObj(dimStr, fallbackSizeM) {
+        const nums = String(dimStr || '').match(/\d+(\.\d+)?/g);
+        if (nums && nums.length >= 3) {
+          return { w: Number(nums[0]), d: Number(nums[1]), h: Number(nums[2]) };
+        }
+        return {
+          w: Math.round(fallbackSizeM.x * 100),
+          d: Math.round(fallbackSizeM.z * 100),
+          h: Math.round(fallbackSizeM.y * 100)
+        };
+      }
+
+      // Catalog of clickable inspectable items (including dudukan01–05 & room walls/floor)
       const ITEM_CATALOG = {
         el: {
           label: 'Rack Electrical',
@@ -1607,7 +1937,7 @@
         tray: {
           label: 'Wire Mesh Cable Tray',
           badge: 'Manajemen Kabel',
-          dim: 'Lebar 22 cm · Tinggi 6.5 cm',
+          dim: '220 × 22 × 7 cm',
           desc: 'Jalur kabel keranjang kawat krom di dekat plafon yang memisahkan jalur kabel daya hitam, kabel data biru, dan fiber kuning.',
           obj: trayGroup,
           getLoc: () => 'Plafon Tembok 3 & 4'
@@ -1615,7 +1945,7 @@
         thermo: {
           label: 'Termostat Extech',
           badge: 'Monitoring Suhu',
-          dim: '11 × 2.4 × 12.5 cm',
+          dim: '11 × 2 × 13 cm',
           desc: 'Hygro-thermometer digital Extech 445702 yang memantau suhu ruangan (24.1°C) dan kelembapan (50%) secara real-time.',
           obj: thermoMesh,
           getLoc: () => 'Tembok 3 (Sebelah Pintu)'
@@ -1623,7 +1953,7 @@
         cctv: {
           label: 'CCTV Dome',
           badge: 'Keamanan',
-          dim: 'Ø 14 cm',
+          dim: '14 × 14 × 12 cm',
           desc: 'Kamera keamanan sudut dalam ruang yang mengarah diagonal mencakup seluruh barisan rack, genset, dan akses pintu masuk.',
           obj: cctvGroup,
           getLoc: () => 'Sudut Tembok 3–4 (Atas)'
@@ -1631,7 +1961,7 @@
         gnd: {
           label: 'Grounding Listrik',
           badge: 'Proteksi Petir & Arus',
-          dim: '46 × 18 cm',
+          dim: '46 × 8 × 18 cm',
           desc: 'Busbar tembaga murni di atas pelat aluminium dengan 6 jalur kabel grounding kuning-hijau menuju sistem pembumian.',
           obj: gndGroup,
           getLoc: () => 'Tembok 3 (Bawah AC)'
@@ -1639,14 +1969,182 @@
         door: {
           label: 'Pintu Kaca Kayu',
           badge: 'Akses Ruangan',
-          dim: '80 × 182 cm',
+          dim: '80 × 5 × 182 cm',
           desc: 'Pintu kaca dua panel dengan kusen kayu dan gagang vertikal metalik. Klik untuk membuka atau menutup daun pintu.',
           obj: doorLeaf,
           getLoc: () => 'Tembok 3',
           extraAction: () => ({ label: doorOpen ? 'Tutup Pintu' : 'Buka Pintu', run: toggleDoor })
+        },
+        dudukan01: {
+          label: 'dudukan01',
+          badge: 'Dudukan Besi Hollow',
+          dim: '60 × 50 × 24 cm',
+          desc: 'Tatakan besi hollow hitam terpisah untuk Rack Electrical (kaki 4×4 cm, pelat kaki 6,4×6,4×2,2 cm, 8 batang kisi atas).',
+          obj: elStand,
+          getLoc: () => LAYOUTS[currentLayout].el.wall,
+          extraAction: () => ({ label: standMode === 'L' ? 'Ubah ke Per Unit' : 'Ubah ke Letter-L', run: toggleStandMode })
+        },
+        dudukan02: {
+          label: 'dudukan02',
+          badge: 'Dudukan Besi Hollow',
+          dim: '56 × 50 × 24 cm',
+          desc: 'Tatakan besi hollow hitam terpisah untuk Rack DWDM Huawei (kaki 4×4 cm, pelat kaki 6,4×6,4×2,2 cm, 8 batang kisi atas).',
+          obj: dwdmStand,
+          getLoc: () => LAYOUTS[currentLayout].dwdm.wall,
+          extraAction: () => ({ label: standMode === 'L' ? 'Ubah ke Per Unit' : 'Ubah ke Letter-L', run: toggleStandMode })
+        },
+        dudukan03: {
+          label: 'dudukan03',
+          badge: 'Dudukan Besi Hollow',
+          dim: '56 × 48 × 24 cm',
+          desc: 'Tatakan besi hollow hitam terpisah untuk Rack OTB Ficomm (kaki 4×4 cm, pelat kaki 6,4×6,4×2,2 cm, 8 batang kisi atas).',
+          obj: otbStand,
+          getLoc: () => LAYOUTS[currentLayout].otb.wall,
+          extraAction: () => ({ label: standMode === 'L' ? 'Ubah ke Per Unit' : 'Ubah ke Letter-L', run: toggleStandMode })
+        },
+        dudukan04: {
+          label: 'dudukan04',
+          badge: 'Dudukan Besi Hollow',
+          dim: '68 × 52 × 24 cm',
+          desc: 'Tatakan besi hollow hitam terpisah untuk Genset Loncin LCD6800 (kaki 4×4 cm, pelat kaki 6,4×6,4×2,2 cm, 8 batang kisi atas).',
+          obj: genStand,
+          getLoc: () => LAYOUTS[currentLayout].gen.wall,
+          extraAction: () => ({ label: standMode === 'L' ? 'Ubah ke Per Unit' : 'Ubah ke Letter-L', run: toggleStandMode })
+        },
+        dudukan05: {
+          label: 'dudukan05',
+          badge: 'Dudukan Besi Hollow',
+          dim: '48 × 36 × 24 cm',
+          desc: 'Tatakan besi hollow hitam terpisah untuk Battery UPS 4× VRLA (kaki 4×4 cm, pelat kaki 6,4×6,4×2,2 cm, 8 batang kisi atas).',
+          obj: battStand,
+          getLoc: () => LAYOUTS[currentLayout].batt.wall,
+          extraAction: () => ({ label: standMode === 'L' ? 'Ubah ke Per Unit' : 'Ubah ke Letter-L', run: toggleStandMode })
+        },
+        tembok3: {
+          label: 'Tembok 3 (Pintu)',
+          badge: 'Struktur Ruangan',
+          dim: `${Math.round(ROOM_W * 100)} × ${Math.round(WALL_T * 100)} × ${Math.round(WALL_H * 100)} cm`,
+          desc: 'Dinding belakang/kanan dengan bukaan pintu kaca kayu. Ubah dimensinya untuk menyesuaikan ukuran ruangan (cm).',
+          obj: rightWallGroup,
+          isRoomShell: 'wall3',
+          getLoc: () => 'Sisi -Z'
+        },
+        tembok4: {
+          label: 'Tembok 4 (Samping)',
+          badge: 'Struktur Ruangan',
+          dim: `${Math.round(WALL_T * 100)} × ${Math.round(ROOM_D * 100)} × ${Math.round(WALL_H * 100)} cm`,
+          desc: 'Dinding samping kiri solid tanpa bukaan. Ubah dimensinya untuk menyesuaikan ukuran ruangan (cm).',
+          obj: leftWallGroup,
+          isRoomShell: 'wall4',
+          getLoc: () => 'Sisi -X'
+        },
+        lantai: {
+          label: 'Lantai Ruangan',
+          badge: 'Struktur Ruangan',
+          dim: `${Math.round(ROOM_W * 100)} × ${Math.round(ROOM_D * 100)} × ${Math.round(FLOOR_T * 100)} cm`,
+          desc: 'Pelat lantai ruang POP dengan satuan centimeter. Mengubah lebar/panjang akan otomatis menyesuaikan semua tembok.',
+          obj: floorGroup,
+          isRoomShell: 'floor',
+          getLoc: () => 'Dasar Ruang'
         }
       };
 
+      const DEFAULT_ROOM_DIMS = { w: ROOM_W, d: ROOM_D, h: WALL_H, t: WALL_T };
+      const DEFAULT_ITEM_SNAPSHOTS = {};
+      const WALL_MOUNTED_KEYS = new Set(['ac1', 'ac2', 'tray', 'thermo', 'cctv', 'gnd', 'door', 'tembok3', 'tembok4', 'lantai']);
+
+      function isItemVisibleInScene(obj) {
+        let cur = obj;
+        while (cur) {
+          if (!cur.visible) return false;
+          cur = cur.parent;
+        }
+        return true;
+      }
+
+      // Initialize baseSize, dimCm, and defaultSnapshot for every built-in item
+      Object.entries(ITEM_CATALOG).forEach(([key, item]) => {
+        if (!item.isRoomShell) {
+          item.baseSize = measureBaseSize(item.obj);
+          item.dimCm = parseDimToObj(item.dim, item.baseSize);
+          if (WALL_MOUNTED_KEYS.has(key)) item.noGravity = true;
+          DEFAULT_ITEM_SNAPSHOTS[key] = {
+            label: item.label,
+            badge: item.badge,
+            desc: item.desc,
+            customLoc: undefined,
+            dimCm: { ...item.dimCm },
+            pos: { x: item.obj.position.x, y: item.obj.position.y, z: item.obj.position.z },
+            rotY: item.obj.rotation.y
+          };
+        } else {
+          DEFAULT_ITEM_SNAPSHOTS[key] = {
+            label: item.label,
+            badge: item.badge,
+            desc: item.desc,
+            customLoc: undefined,
+            room: { ...DEFAULT_ROOM_DIMS }
+          };
+        }
+      });
+
+      // --- PHYSICS SIMULATION: Gravity & Auto-Stacking ---
+      function resolvePhysics(movedKey = null) {
+        if (!physicsEnabled) return;
+        const activeEntries = Object.entries(ITEM_CATALOG).filter(([k, item]) => {
+          return !item.deleted && !item.isRoomShell && !item.noGravity && isItemVisibleInScene(item.obj);
+        });
+        if (activeEntries.length === 0) return;
+
+        // Precompute world AABBs
+        const infoList = activeEntries.map(([key, item]) => {
+          item.obj.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(item.obj);
+          return { key, item, box };
+        });
+
+        // Sort from lowest bottom Y to highest so stacks settle cleanly in order
+        infoList.sort((a, b) => a.box.min.y - b.box.min.y);
+
+        const MIN_OVERLAP = 0.04; // 4 cm overlap in X and Z to count as resting on support
+        const SNAP_EPS = 0.002;
+
+        for (let i = 0; i < infoList.length; i++) {
+          const cur = infoList[i];
+          const curBox = cur.box;
+          let targetSupportY = 0; // Floor level (y = 0)
+
+          for (let j = 0; j < i; j++) {
+            const sup = infoList[j];
+            const supBox = sup.box;
+            const overlapX = Math.min(curBox.max.x, supBox.max.x) - Math.max(curBox.min.x, supBox.min.x);
+            const overlapZ = Math.min(curBox.max.z, supBox.max.z) - Math.max(curBox.min.z, supBox.min.z);
+            if (overlapX > MIN_OVERLAP && overlapZ > MIN_OVERLAP) {
+              if (supBox.max.y > targetSupportY) {
+                targetSupportY = supBox.max.y;
+              }
+            }
+          }
+
+          const dy = targetSupportY - curBox.min.y;
+          if (Math.abs(dy) > SNAP_EPS) {
+            cur.item.obj.position.y += dy;
+            cur.item.obj.updateMatrixWorld(true);
+            cur.box.setFromObject(cur.item.obj);
+          }
+        }
+
+        // Refresh UI position input & selection box if currently selected
+        if (selectedItemKey && ITEM_CATALOG[selectedItemKey] && !ITEM_CATALOG[selectedItemKey].isRoomShell) {
+          const selItem = ITEM_CATALOG[selectedItemKey];
+          if (typeof icEditPY !== 'undefined' && icEditPY && document.activeElement !== icEditPY) {
+            icEditPY.value = Math.round(selItem.obj.position.y * 100);
+          }
+          selectionBox.setFromObject(selItem.obj);
+        }
+      }
+
+      // DOM refs for Inspector Card & Editor
       const infoCard = document.getElementById('info-card');
       const hintChip = document.getElementById('hint-chip');
       const icBadge = document.getElementById('ic-badge');
@@ -1655,28 +2153,219 @@
       const icDim = document.getElementById('ic-dim');
       const icDesc = document.getElementById('ic-desc');
       const icFocus = document.getElementById('ic-focus');
+      const icToggleEdit = document.getElementById('ic-toggle-edit');
       const icExtra = document.getElementById('ic-extra');
       const icClose = document.getElementById('ic-close');
       const icQuickList = document.getElementById('ic-quick-list');
+      const icItemCount = document.getElementById('ic-item-count');
+      const icViewPanel = document.getElementById('ic-view-panel');
+      const icEditPanel = document.getElementById('ic-edit-panel');
+      const icPosEditor = document.getElementById('ic-pos-editor');
+      const icEditLabel = document.getElementById('ic-edit-label');
+      const icEditBadge = document.getElementById('ic-edit-badge');
+      const icEditLoc = document.getElementById('ic-edit-loc');
+      const icEditDesc = document.getElementById('ic-edit-desc');
+      const icEditW = document.getElementById('ic-edit-w');
+      const icEditD = document.getElementById('ic-edit-d');
+      const icEditH = document.getElementById('ic-edit-h');
+      const icEditPX = document.getElementById('ic-edit-px');
+      const icEditPY = document.getElementById('ic-edit-py');
+      const icEditPZ = document.getElementById('ic-edit-pz');
+      const icEditRot = document.getElementById('ic-edit-rot');
+      const icBtnSave = document.getElementById('ic-btn-save');
+      const icBtnDelete = document.getElementById('ic-btn-delete');
+      const icBtnResetItem = document.getElementById('ic-btn-reset-item');
+      const btnPhysics = document.getElementById('btn-physics');
+      const lblDimW = document.getElementById('lbl-dim-w');
+      const lblDimD = document.getElementById('lbl-dim-d');
+      const lblDimH = document.getElementById('lbl-dim-h');
 
-      // Populate quick-select chips inside inspector card
-      Object.entries(ITEM_CATALOG).forEach(([key, item]) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ctrl-btn px-2 py-0.5 rounded-md text-[10px] font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b]';
-        b.textContent = item.label.replace('Rack ', '').replace('Gree ', '').replace('Loncin ', '').replace('Cable ', '');
-        b.dataset.itemKey = key;
-        b.addEventListener('click', () => openInfoCard(key));
-        icQuickList.appendChild(b);
-      });
+      const btnEditMode = document.getElementById('btn-edit-mode');
+      const btnSaveAll = document.getElementById('btn-save-all');
+      const btnExportJson = document.getElementById('btn-export-json');
+      const inputImportJson = document.getElementById('input-import-json');
+      const btnResetData = document.getElementById('btn-reset-data');
+      const selGrid = document.getElementById('sel-grid');
+      const editModeBadge = document.getElementById('edit-mode-badge');
+      const selAddItem = document.getElementById('sel-add-item');
+      const btnAddItem = document.getElementById('btn-add-item');
+      const btnApplyRoom = document.getElementById('btn-apply-room');
+      const roomWInput = document.getElementById('room-w-cm');
+      const roomDInput = document.getElementById('room-d-cm');
+      const roomHInput = document.getElementById('room-h-cm');
+      const roomTInput = document.getElementById('room-t-cm');
+
+      let clickableItems = [];
+      function rebuildClickableList() {
+        clickableItems = Object.entries(ITEM_CATALOG)
+          .filter(([, item]) => !item.deleted)
+          .map(([key, item]) => ({ key, obj: item.obj }));
+      }
+      rebuildClickableList();
+
+      function renderQuickList() {
+        icQuickList.innerHTML = '';
+        const activeEntries = Object.entries(ITEM_CATALOG).filter(([, item]) => !item.deleted);
+        if (icItemCount) icItemCount.textContent = `${activeEntries.length} item`;
+        activeEntries.forEach(([key, item]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ctrl-btn px-2 py-0.5 rounded-md text-[10px] font-medium border border-[#9a5628]/20 bg-white/70 hover:bg-[#f7dfd3] text-[#4c2e2b]';
+          b.textContent = item.label.replace('Rack ', '').replace('Gree ', '').replace('Loncin ', '').replace('Cable ', '');
+          b.dataset.itemKey = key;
+          if (selectedItemKey === key) b.classList.add('active');
+          b.addEventListener('click', () => openInfoCard(key));
+          icQuickList.appendChild(b);
+        });
+      }
+      renderQuickList();
+
+      function getCurrentRoomDimForShell(shellType) {
+        if (shellType === 'wall3') return { w: Math.round(ROOM_W * 100), d: Math.round(WALL_T * 100), h: Math.round(WALL_H * 100) };
+        if (shellType === 'wall4') return { w: Math.round(WALL_T * 100), d: Math.round(ROOM_D * 100), h: Math.round(WALL_H * 100) };
+        return { w: Math.round(ROOM_W * 100), d: Math.round(ROOM_D * 100), h: Math.round(FLOOR_T * 100) };
+      }
+
+      function populateEditInputs(key) {
+        const item = ITEM_CATALOG[key];
+        if (!item) return;
+        icEditLabel.value = item.label;
+        icEditBadge.value = item.badge;
+        icEditLoc.value = item.customLoc !== undefined ? item.customLoc : item.getLoc();
+        icEditDesc.value = item.desc;
+
+        if (item.isRoomShell) {
+          const d = getCurrentRoomDimForShell(item.isRoomShell);
+          icEditW.value = d.w;
+          icEditD.value = d.d;
+          icEditH.value = d.h;
+          icPosEditor.classList.add('hidden');
+          icBtnDelete.classList.add('hidden');
+          icBtnResetItem.classList.remove('hidden');
+          if (item.isRoomShell === 'wall3') {
+            lblDimW.textContent = 'Lebar (cm)';
+            lblDimD.textContent = 'Tebal (cm)';
+            lblDimH.textContent = 'Tinggi (cm)';
+          } else if (item.isRoomShell === 'wall4') {
+            lblDimW.textContent = 'Tebal (cm)';
+            lblDimD.textContent = 'Panjang (cm)';
+            lblDimH.textContent = 'Tinggi (cm)';
+          } else {
+            lblDimW.textContent = 'Lebar (cm)';
+            lblDimD.textContent = 'Panjang (cm)';
+            lblDimH.textContent = 'Tebal (cm)';
+          }
+        } else {
+          lblDimW.textContent = 'Panjang (cm)';
+          lblDimD.textContent = 'Lebar (cm)';
+          lblDimH.textContent = 'Tinggi (cm)';
+          const dims = item.dimCm || parseDimToObj(item.dim, item.baseSize || new THREE.Vector3(0.4, 0.4, 0.4));
+          icEditW.value = Math.round(dims.w);
+          icEditD.value = Math.round(dims.d);
+          icEditH.value = Math.round(dims.h);
+          icEditPX.value = Math.round(item.obj.position.x * 100);
+          icEditPY.value = Math.round(item.obj.position.y * 100);
+          icEditPZ.value = Math.round(item.obj.position.z * 100);
+          icEditRot.value = Math.round((item.obj.rotation.y * 180) / Math.PI);
+          icPosEditor.classList.remove('hidden');
+          icBtnDelete.classList.remove('hidden');
+        }
+      }
+
+      function applyItemDimensionsCm(key, wCm, dCm, hCm) {
+        const item = ITEM_CATALOG[key];
+        if (!item) return;
+        wCm = Math.max(1, Number(wCm) || 1);
+        dCm = Math.max(1, Number(dCm) || 1);
+        hCm = Math.max(1, Number(hCm) || 1);
+
+        if (item.isRoomShell) {
+          if (item.isRoomShell === 'wall3') {
+            ROOM_W = Math.max(1.2, wCm / 100);
+            WALL_T = Math.max(0.05, dCm / 100);
+            WALL_H = Math.max(1.5, hCm / 100);
+          } else if (item.isRoomShell === 'wall4') {
+            WALL_T = Math.max(0.05, wCm / 100);
+            ROOM_D = Math.max(1.2, dCm / 100);
+            WALL_H = Math.max(1.5, hCm / 100);
+          } else {
+            ROOM_W = Math.max(1.2, wCm / 100);
+            ROOM_D = Math.max(1.2, dCm / 100);
+          }
+          updateRoomShellGeometry();
+          item.dim = formatDimCm(
+            getCurrentRoomDimForShell(item.isRoomShell).w,
+            getCurrentRoomDimForShell(item.isRoomShell).d,
+            getCurrentRoomDimForShell(item.isRoomShell).h
+          );
+          if (ITEM_CATALOG.tembok3) {
+            const d3 = getCurrentRoomDimForShell('wall3');
+            ITEM_CATALOG.tembok3.dim = formatDimCm(d3.w, d3.d, d3.h);
+          }
+          if (ITEM_CATALOG.tembok4) {
+            const d4 = getCurrentRoomDimForShell('wall4');
+            ITEM_CATALOG.tembok4.dim = formatDimCm(d4.w, d4.d, d4.h);
+          }
+          if (ITEM_CATALOG.lantai) {
+            const df = getCurrentRoomDimForShell('floor');
+            ITEM_CATALOG.lantai.dim = formatDimCm(df.w, df.d, df.h);
+          }
+        } else {
+          if (!item.baseSize) item.baseSize = measureBaseSize(item.obj);
+          const sx = (wCm / 100) / item.baseSize.x;
+          const sy = (hCm / 100) / item.baseSize.y;
+          const sz = (dCm / 100) / item.baseSize.z;
+          item.obj.scale.set(
+            Math.max(0.05, sx),
+            Math.max(0.05, sy),
+            Math.max(0.05, sz)
+          );
+          item.dimCm = { w: wCm, d: dCm, h: hCm };
+          item.dim = formatDimCm(wCm, dCm, hCm);
+        }
+        icDim.textContent = item.dim;
+        selectionBox.setFromObject(item.obj);
+      }
+
+      function setEditMode(active, silent = false) {
+        editMode = !!active;
+        if (btnEditMode) {
+          btnEditMode.textContent = editMode ? 'Mode Edit: ON' : 'Mode Edit: Off';
+          btnEditMode.classList.toggle('bg-amber-500', editMode);
+          btnEditMode.classList.toggle('text-white', editMode);
+          btnEditMode.classList.toggle('bg-amber-50', !editMode);
+          btnEditMode.classList.toggle('text-amber-900', !editMode);
+        }
+        if (editModeBadge) editModeBadge.classList.toggle('hidden', !editMode);
+        if (icToggleEdit) icToggleEdit.textContent = editMode ? 'Selesai Edit' : 'Edit Item';
+        if (icViewPanel && icEditPanel) {
+          icViewPanel.classList.toggle('hidden', editMode);
+          icEditPanel.classList.toggle('hidden', !editMode);
+        }
+        if (selectedItemKey && editMode) populateEditInputs(selectedItemKey);
+        if (!silent) {
+          showToast(editMode ? 'Mode Edit aktif — seret item di 3D atau ubah ukuran (cm).' : 'Mode Edit nonaktif.');
+        }
+      }
 
       function openInfoCard(key) {
         const item = ITEM_CATALOG[key];
-        if (!item) return;
+        if (!item || item.deleted) return;
+        if (key.startsWith('dudukan') && standMode === 'L') {
+          standMode = 'unit';
+          btnStandMode.textContent = 'Dudukan: Per Unit';
+          btnStandMode.classList.remove('active');
+          rebuildStands();
+          showToast(`Mode diubah ke Per Unit untuk menampilkan ${item.label}.`);
+        }
         selectedItemKey = key;
         icBadge.textContent = item.badge;
         icTitle.textContent = item.label;
-        icLoc.textContent = item.getLoc();
+        icLoc.textContent = item.customLoc !== undefined ? item.customLoc : item.getLoc();
+        if (item.isRoomShell) {
+          const d = getCurrentRoomDimForShell(item.isRoomShell);
+          item.dim = formatDimCm(d.w, d.d, d.h);
+        }
         icDim.textContent = item.dim;
         icDesc.textContent = item.desc;
 
@@ -1689,6 +2378,10 @@
           icExtra.classList.add('hidden');
           icExtra.onclick = null;
         }
+
+        icViewPanel.classList.toggle('hidden', editMode);
+        icEditPanel.classList.toggle('hidden', !editMode);
+        if (editMode) populateEditInputs(key);
 
         icQuickList.querySelectorAll('button').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.itemKey === key);
@@ -1719,6 +2412,492 @@
 
       icClose.addEventListener('click', closeInfoCard);
       icFocus.addEventListener('click', () => { if (selectedItemKey) focusOnItem(selectedItemKey); });
+      icToggleEdit.addEventListener('click', () => setEditMode(!editMode));
+      btnEditMode.addEventListener('click', () => setEditMode(!editMode));
+
+      selGrid.addEventListener('change', () => {
+        gridStepCm = Number(selGrid.value);
+        showToast(gridStepCm > 0 ? `Grid snap tersembunyi: ${gridStepCm} cm.` : 'Grid snap dimatikan (geser bebas).');
+      });
+
+      // Live bindings inside Edit Form
+      icEditLabel.addEventListener('input', () => {
+        if (!selectedItemKey) return;
+        const item = ITEM_CATALOG[selectedItemKey];
+        item.label = icEditLabel.value || item.label;
+        icTitle.textContent = item.label;
+        renderQuickList();
+      });
+      icEditBadge.addEventListener('input', () => {
+        if (!selectedItemKey) return;
+        const item = ITEM_CATALOG[selectedItemKey];
+        item.badge = icEditBadge.value || item.badge;
+        icBadge.textContent = item.badge;
+      });
+      icEditLoc.addEventListener('input', () => {
+        if (!selectedItemKey) return;
+        const item = ITEM_CATALOG[selectedItemKey];
+        item.customLoc = icEditLoc.value;
+        icLoc.textContent = item.customLoc || '-';
+      });
+      icEditDesc.addEventListener('input', () => {
+        if (!selectedItemKey) return;
+        const item = ITEM_CATALOG[selectedItemKey];
+        item.desc = icEditDesc.value;
+        icDesc.textContent = item.desc;
+      });
+
+      [icEditW, icEditD, icEditH].forEach((inp) => {
+        inp.addEventListener('change', () => {
+          if (!selectedItemKey) return;
+          applyItemDimensionsCm(selectedItemKey, icEditW.value, icEditD.value, icEditH.value);
+          resolvePhysics(selectedItemKey);
+        });
+      });
+
+      [icEditPX, icEditPY, icEditPZ, icEditRot].forEach((inp) => {
+        inp.addEventListener('change', () => {
+          if (!selectedItemKey) return;
+          const item = ITEM_CATALOG[selectedItemKey];
+          if (item.isRoomShell) return;
+          const nx = snapValCm(Number(icEditPX.value) || 0) / 100;
+          const ny = (Number(icEditPY.value) || 0) / 100;
+          const nz = snapValCm(Number(icEditPZ.value) || 0) / 100;
+          const nrot = ((Number(icEditRot.value) || 0) * Math.PI) / 180;
+          item.obj.position.set(nx, ny, nz);
+          item.obj.rotation.y = nrot;
+          icEditPX.value = Math.round(nx * 100);
+          icEditPZ.value = Math.round(nz * 100);
+          selectionBox.setFromObject(item.obj);
+          resolvePhysics(selectedItemKey);
+        });
+      });
+
+      // Apply Room Dimensions button in sidebar
+      btnApplyRoom.addEventListener('click', () => {
+        const wCm = Math.max(120, Math.min(800, Number(roomWInput.value) || 250));
+        const dCm = Math.max(120, Math.min(800, Number(roomDInput.value) || 250));
+        const hCm = Math.max(150, Math.min(500, Number(roomHInput.value) || 220));
+        const tCm = Math.max(5, Math.min(40, Number(roomTInput.value) || 10));
+        ROOM_W = wCm / 100;
+        ROOM_D = dCm / 100;
+        WALL_H = hCm / 100;
+        WALL_T = tCm / 100;
+        updateRoomShellGeometry();
+        if (selectedItemKey && ITEM_CATALOG[selectedItemKey]?.isRoomShell) {
+          openInfoCard(selectedItemKey);
+        }
+        showToast(`Ukuran ruangan diperbarui: ${wCm} × ${dCm} × ${hCm} cm (tebal ${tCm} cm).`);
+      });
+
+      // Delete Item
+      icBtnDelete.addEventListener('click', () => {
+        if (!selectedItemKey) return;
+        const item = ITEM_CATALOG[selectedItemKey];
+        if (item.isRoomShell) return;
+        const deletedName = item.label;
+        item.deleted = true;
+        item.obj.visible = false;
+        rebuildClickableList();
+        renderQuickList();
+        closeInfoCard();
+        saveEditorState(true);
+        showToast(`Item "${deletedName}" dihapus & disimpan.`);
+      });
+
+      // Reset default PER ITEM
+      icBtnResetItem.addEventListener('click', () => {
+        if (!selectedItemKey) return;
+        const key = selectedItemKey;
+        const item = ITEM_CATALOG[key];
+        const snap = DEFAULT_ITEM_SNAPSHOTS[key];
+        if (!snap) {
+          showToast('Item tambahan tidak memiliki default bawaan.');
+          return;
+        }
+        item.label = snap.label;
+        item.badge = snap.badge;
+        item.desc = snap.desc;
+        item.customLoc = undefined;
+        item.deleted = false;
+        if (item.isRoomShell) {
+          ROOM_W = snap.room.w;
+          ROOM_D = snap.room.d;
+          WALL_H = snap.room.h;
+          WALL_T = snap.room.t;
+          updateRoomShellGeometry();
+        } else {
+          item.obj.visible = true;
+          item.obj.position.set(snap.pos.x, snap.pos.y, snap.pos.z);
+          item.obj.rotation.y = snap.rotY;
+          applyItemDimensionsCm(key, snap.dimCm.w, snap.dimCm.d, snap.dimCm.h);
+          resolvePhysics(key);
+        }
+        renderQuickList();
+        openInfoCard(key);
+        saveEditorState(true);
+        showToast(`"${item.label}" dikembalikan ke pengaturan default.`);
+      });
+
+      // Physics Simulation toggle
+      btnPhysics.addEventListener('click', () => {
+        physicsEnabled = !physicsEnabled;
+        btnPhysics.textContent = physicsEnabled ? 'Physics / Gravitasi: ON' : 'Physics / Gravitasi: OFF';
+        btnPhysics.classList.toggle('active', physicsEnabled);
+        if (physicsEnabled) {
+          resolvePhysics();
+          showToast('Physics Simulation aktif — item di atas dudukan otomatis mengikuti tinggi dudukan.');
+        } else {
+          showToast('Physics Simulation nonaktif (posisi vertikal bebas).');
+        }
+      });
+
+      // --- ADD ITEM TEMPLATE FACTORY ---
+      function getNextDudukanName() {
+        let maxNum = 5;
+        Object.keys(ITEM_CATALOG).forEach((k) => {
+          const m = k.match(/^dudukan(\d+)$/);
+          if (m) maxNum = Math.max(maxNum, Number(m[1]));
+          const lm = (ITEM_CATALOG[k].label || '').match(/^dudukan(\d+)$/i);
+          if (lm) maxNum = Math.max(maxNum, Number(lm[1]));
+        });
+        const next = maxNum + 1;
+        return `dudukan${String(next).padStart(2, '0')}`;
+      }
+
+      function createTemplateObject(type) {
+        const g = new THREE.Group();
+        let meta = { label: 'Item Baru', badge: 'Custom', desc: 'Item tambahan ruang POP.', dimCm: { w: 40, d: 40, h: 40 } };
+
+        if (type === 'open_rack_2post') {
+          // Empty 2-Post 19" Open Rack + Gray Slotted Vertical Cable Ducts (per reference photo)
+          const H = 2.00;         // 200 cm tall (~42U)
+          const INNER_W = 0.48;   // 19" inner clear spacing between vertical posts
+          const POST_W = 0.055;   // Black steel upright width
+          const POST_D = 0.090;   // Black steel upright depth (C-channel profile)
+          const FOOT_D = 0.50;    // 50 cm floor base foot depth
+          const FOOT_H = 0.032;   // Base flange rail height
+          const DUCT_W = 0.055;   // Gray PVC slotted cable duct width (each side)
+          const DUCT_D = 0.075;   // Gray PVC slotted cable duct depth
+
+          // Perforated black post texture (repeating 19" square cage-nut holes)
+          const postHoleTex = makeCanvasTex(64, 512, (ctx, w, h) => {
+            ctx.fillStyle = '#1b1d21';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#07080a';
+            for (let y = 8; y < h - 8; y += 12) {
+              ctx.fillRect(14, y, 10, 6);
+              ctx.fillRect(40, y, 10, 6);
+            }
+            // Subtle metallic edge highlight
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            ctx.fillRect(0, 0, 3, h);
+            ctx.fillRect(w - 3, 0, 3, h);
+          });
+          const postBlackMat = new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.48, metalness: 0.55 });
+          const postHoleMat = new THREE.MeshStandardMaterial({ map: postHoleTex, roughness: 0.52, metalness: 0.45 });
+
+          // Gray slotted PVC finger cable duct texture (matches reference photo)
+          const ductSlotTex = makeCanvasTex(64, 512, (ctx, w, h) => {
+            ctx.fillStyle = '#b4b8bd';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#36393f';
+            for (let y = 6; y < h - 6; y += 10) {
+              ctx.fillRect(6, y, w - 12, 4);
+            }
+            // Side vertical rim lines
+            ctx.fillStyle = '#9aa0a6';
+            ctx.fillRect(0, 0, 4, h);
+            ctx.fillRect(w - 4, 0, 4, h);
+          });
+          const ductSolidMat = new THREE.MeshStandardMaterial({ color: 0xb0b4b9, roughness: 0.62, metalness: 0.08 });
+          const ductSlotMat = new THREE.MeshStandardMaterial({ map: ductSlotTex, roughness: 0.65, metalness: 0.06 });
+
+          const postCenterZ = INNER_W / 2 + POST_W / 2;
+
+          // Left & right tall black vertical 19" mounting posts with cage-nut holes
+          [-postCenterZ, postCenterZ].forEach((pz) => {
+            g.add(createBox(POST_D, H - FOOT_H, POST_W, [
+              postHoleMat, postHoleMat, postBlackMat, postBlackMat, postBlackMat, postBlackMat
+            ], 0, FOOT_H + (H - FOOT_H) / 2, pz, true, true));
+
+            // Heavy-duty L-channel floor base foot extending front (+X) & back (-X)
+            g.add(createBox(FOOT_D, FOOT_H, POST_W + 0.036, postBlackMat, 0, FOOT_H / 2, pz, true, true));
+            // Vertical inner gusset plate tying post to foot
+            g.add(createBox(FOOT_D * 0.72, 0.055, 0.014, postBlackMat, 0, FOOT_H + 0.027, pz + (pz > 0 ? -POST_W / 2 + 0.007 : POST_W / 2 - 0.007), true, true));
+            // Outer bolted anchor pads at front & back tips of each foot
+            [-FOOT_D / 2 + 0.035, FOOT_D / 2 - 0.035].forEach((fx) => {
+              g.add(createBox(0.062, 0.012, POST_W + 0.064, postBlackMat, fx, 0.006, pz, true, true));
+            });
+
+            // Vertical gray slotted PVC cable management duct mounted on OUTER edge of each post
+            const ductZ = pz + (pz > 0 ? (POST_W / 2 + DUCT_W / 2 + 0.002) : -(POST_W / 2 + DUCT_W / 2 + 0.002));
+            const ductH = H - 0.08;
+            g.add(createBox(DUCT_D, ductH, DUCT_W, [
+              ductSlotMat, ductSlotMat, ductSolidMat, ductSolidMat, ductSlotMat, ductSlotMat
+            ], 0, 0.05 + ductH / 2, ductZ, true, true));
+          });
+
+          // Top horizontal black tie bar / crossbeam connecting the two posts
+          const totalPostSpan = INNER_W + POST_W * 2;
+          g.add(createBox(POST_D + 0.008, 0.048, totalPostSpan, postBlackMat, 0, H - 0.024, 0, true, true));
+          // Slim bottom horizontal crossbeam right above floor base
+          g.add(createBox(POST_D, 0.038, INNER_W, postBlackMat, 0, FOOT_H + 0.019, 0, true, true));
+
+          meta = {
+            label: `Open Rack 2-Post #${customItemCounter}`,
+            badge: 'Open Rack · Kosongan',
+            desc: 'Open rack 2-post 19 inci kosongan dengan lubang mounting cage-nut sepanjang tiang hitam, kaki lantai berflensa, serta cable duct abu-abu berlubang di sisi kiri dan kanan.',
+            dimCm: { w: 50, d: 70, h: 200 }
+          };
+        } else if (type === 'rack_open') {
+          const W = 0.52, D = 0.44, H = 1.56, PT = 0.032;
+          [-D / 2 + PT / 2, D / 2 - PT / 2].forEach((px) => {
+            [-W / 2 + PT / 2, W / 2 - PT / 2].forEach((pz) => {
+              g.add(createBox(PT, H, PT, rackGrayMat, px, H / 2, pz));
+            });
+          });
+          [0.06, 0.42, 0.78, 1.14, H - 0.02].forEach((sy) => {
+            g.add(createBox(D, 0.025, W, rackDarkGrayMat, 0, sy, 0));
+          });
+          meta = { label: `Rack Baru #${customItemCounter}`, badge: 'Rack · Open Frame', desc: 'Rack open-frame tambahan untuk perangkat jaringan/kelistrikan.', dimCm: { w: 52, d: 44, h: 156 } };
+        } else if (type === 'cabinet') {
+          g.add(createBox(0.50, 1.60, 0.60, new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.55, metalness: 0.35 }), 0, 0.80, 0));
+          g.add(createBox(0.015, 1.48, 0.52, new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.6 }), 0.255, 0.80, 0));
+          meta = { label: `Cabinet #${customItemCounter}`, badge: 'Rack · Tertutup', desc: 'Kabinet server/OTB tertutup dengan pintu depan.', dimCm: { w: 60, d: 50, h: 160 } };
+        } else if (type === 'dudukan') {
+          const st = createSteelStand(0.60, 0.50, 0.24);
+          g.add(st);
+          const dName = getNextDudukanName();
+          meta = { label: dName, badge: 'Dudukan Besi Hollow', desc: 'Tatakan besi hollow hitam tambahan untuk menopang perangkat.', dimCm: { w: 60, d: 50, h: 24 }, forceKey: dName };
+        } else if (type === 'battery') {
+          const boxMat = new THREE.MeshStandardMaterial({ color: 0x2d333b, roughness: 0.6 });
+          g.add(createBox(0.30, 0.19, 0.38, boxMat, 0, 0.095, 0));
+          g.add(createBox(0.28, 0.02, 0.36, new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.5 }), 0, 0.195, 0));
+          meta = { label: `Battery UPS #${customItemCounter}`, badge: 'Backup DC', desc: 'Unit baterai VRLA tambahan untuk cadangan daya DC.', dimCm: { w: 38, d: 30, h: 19 } };
+        } else if (type === 'ac_indoor') {
+          g.add(createBox(0.18, 0.24, 0.68, acWhiteMat, 0, 0.12, 0));
+          g.add(createBox(0.015, 0.02, 0.66, acSilverMat, 0.092, 0.09, 0));
+          meta = { label: `AC Indoor #${customItemCounter}`, badge: 'Pendingin Ruang', desc: 'Unit indoor AC split tambahan. Sesuaikan tinggi Y di panel Edit.', dimCm: { w: 68, d: 18, h: 24 }, startY: 1.58 };
+        } else if (type === 'genset') {
+          const frameM = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.5, metalness: 0.3 });
+          g.add(createBox(0.44, 0.36, 0.60, new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.55 }), 0, 0.24, 0));
+          g.add(createBox(0.46, 0.08, 0.62, frameM, 0, 0.42, 0));
+          g.add(createBox(0.44, 0.06, 0.60, acDarkMat, 0, 0.03, 0));
+          meta = { label: `Genset #${customItemCounter}`, badge: 'Backup Power', desc: 'Generator portabel tambahan.', dimCm: { w: 60, d: 44, h: 46 } };
+        } else if (type === 'panel_mcb') {
+          g.add(createBox(0.16, 0.50, 0.40, new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.45, metalness: 0.2 }), 0, 0.25, 0));
+          g.add(createBox(0.015, 0.06, 0.16, new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 }), 0.082, 0.38, 0));
+          meta = { label: `Panel MCB #${customItemCounter}`, badge: 'Kelistrikan', desc: 'Box panel distribusi listrik / MCB tambahan.', dimCm: { w: 40, d: 16, h: 50 }, startY: 1.15 };
+        } else if (type === 'router_box') {
+          g.add(createBox(0.22, 0.08, 0.32, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.5 }), 0, 0.04, 0));
+          meta = { label: `Router/Switch #${customItemCounter}`, badge: 'Jaringan', desc: 'Perangkat router, switch, atau access point tambahan.', dimCm: { w: 32, d: 22, h: 8 }, startY: 0.24 };
+        } else if (type === 'table') {
+          const topM = woodMat;
+          g.add(createBox(0.50, 0.04, 0.90, topM, 0, 0.73, 0));
+          [[-0.22, -0.42], [-0.22, 0.42], [0.22, -0.42], [0.22, 0.42]].forEach(([lx, lz]) => {
+            g.add(createBox(0.04, 0.71, 0.04, standMat, lx, 0.355, lz));
+          });
+          meta = { label: `Meja Kerja #${customItemCounter}`, badge: 'Furnitur', desc: 'Meja konsol / kerja teknisi ruang POP.', dimCm: { w: 90, d: 50, h: 75 } };
+        } else {
+          g.add(createBox(0.40, 0.40, 0.40, new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.55, metalness: 0.2 }), 0, 0.20, 0));
+          meta = { label: `Box Custom #${customItemCounter}`, badge: 'Custom', desc: 'Kotak serbaguna yang dapat diubah ukuran, posisi, dan namanya.', dimCm: { w: 40, d: 40, h: 40 } };
+        }
+
+        return { group: g, meta };
+      }
+
+      function spawnCustomItem(type, restoreData = null) {
+        const { group, meta } = createTemplateObject(type);
+        const key = restoreData?.key || meta.forceKey || `custom_${customItemCounter}`;
+        customItemCounter += 1;
+
+        const startX = restoreData?.pos ? restoreData.pos.x : 0;
+        const startY = restoreData?.pos ? restoreData.pos.y : (meta.startY || 0);
+        const startZ = restoreData?.pos ? restoreData.pos.z : 0;
+        const startRot = restoreData?.rotY !== undefined ? restoreData.rotY : 0;
+
+        group.name = key;
+        group.position.set(startX, startY, startZ);
+        group.rotation.y = startRot;
+        roomGroup.add(group);
+
+        const baseSize = measureBaseSize(group);
+        const entry = {
+          label: restoreData?.label || meta.label,
+          badge: restoreData?.badge || meta.badge,
+          desc: restoreData?.desc || meta.desc,
+          customLoc: restoreData?.customLoc !== undefined ? restoreData.customLoc : 'Tengah Ruangan',
+          dim: formatDimCm(meta.dimCm.w, meta.dimCm.d, meta.dimCm.h),
+          dimCm: restoreData?.dimCm ? { ...restoreData.dimCm } : { ...meta.dimCm },
+          baseSize,
+          obj: group,
+          isCustom: true,
+          templateType: type,
+          noGravity: (type === 'ac_indoor' || type === 'panel_mcb'),
+          getLoc: () => 'Tengah Ruangan'
+        };
+        ITEM_CATALOG[key] = entry;
+        applyItemDimensionsCm(key, entry.dimCm.w, entry.dimCm.d, entry.dimCm.h);
+        rebuildClickableList();
+        renderQuickList();
+        return key;
+      }
+
+      btnAddItem.addEventListener('click', () => {
+        const type = selAddItem.value;
+        const newKey = spawnCustomItem(type);
+        setEditMode(true, true);
+        openInfoCard(newKey);
+        showToast(`Item "${ITEM_CATALOG[newKey].label}" ditambahkan. Seret untuk memindahkan!`);
+      });
+
+      // --- SAVE / LOAD / EXPORT / IMPORT / RESET ---
+      function collectEditorState() {
+        const itemsState = {};
+        Object.entries(ITEM_CATALOG).forEach(([key, item]) => {
+          itemsState[key] = {
+            label: item.label,
+            badge: item.badge,
+            desc: item.desc,
+            customLoc: item.customLoc,
+            deleted: !!item.deleted,
+            isCustom: !!item.isCustom,
+            templateType: item.templateType || null,
+            dimCm: item.dimCm || null,
+            pos: item.isRoomShell ? null : {
+              x: Number(item.obj.position.x.toFixed(4)),
+              y: Number(item.obj.position.y.toFixed(4)),
+              z: Number(item.obj.position.z.toFixed(4))
+            },
+            rotY: item.isRoomShell ? 0 : Number(item.obj.rotation.y.toFixed(4))
+          };
+        });
+        return {
+          version: 1,
+          room: { w: ROOM_W, d: ROOM_D, h: WALL_H, t: WALL_T },
+          gridStepCm,
+          physicsEnabled,
+          currentLayout,
+          standMode,
+          customItemCounter,
+          items: itemsState
+        };
+      }
+
+      function saveEditorState(silent = false) {
+        try {
+          const data = collectEditorState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          if (!silent) showToast('Semua perubahan berhasil disimpan ke browser!');
+        } catch (err) {
+          showToast('Gagal menyimpan data ke localStorage.');
+        }
+      }
+
+      function applyEditorState(data) {
+        if (!data || typeof data !== 'object') return false;
+        if (data.room) {
+          ROOM_W = Math.max(1.2, Number(data.room.w) || 2.5);
+          ROOM_D = Math.max(1.2, Number(data.room.d) || 2.5);
+          WALL_H = Math.max(1.5, Number(data.room.h) || 2.2);
+          WALL_T = Math.max(0.05, Number(data.room.t) || 0.1);
+          updateRoomShellGeometry();
+        }
+        if (data.gridStepCm !== undefined) {
+          gridStepCm = Number(data.gridStepCm);
+          if (selGrid) selGrid.value = String(gridStepCm);
+        }
+        if (data.physicsEnabled !== undefined) {
+          physicsEnabled = !!data.physicsEnabled;
+          btnPhysics.textContent = physicsEnabled ? 'Physics / Gravitasi: ON' : 'Physics / Gravitasi: OFF';
+          btnPhysics.classList.toggle('active', physicsEnabled);
+        }
+        if (data.standMode) {
+          standMode = data.standMode;
+          btnStandMode.textContent = standMode === 'L' ? 'Dudukan: Letter-L' : 'Dudukan: Per Unit';
+          btnStandMode.classList.toggle('active', standMode === 'L');
+          rebuildStands();
+        }
+        if (data.customItemCounter) customItemCounter = Number(data.customItemCounter) || 1;
+
+        if (data.items) {
+          Object.entries(data.items).forEach(([key, saved]) => {
+            if (!ITEM_CATALOG[key] && saved.isCustom && saved.templateType) {
+              spawnCustomItem(saved.templateType, { key, ...saved });
+              if (saved.deleted) {
+                ITEM_CATALOG[key].deleted = true;
+                ITEM_CATALOG[key].obj.visible = false;
+              }
+              return;
+            }
+            const item = ITEM_CATALOG[key];
+            if (!item) return;
+            if (saved.label !== undefined) item.label = saved.label;
+            if (saved.badge !== undefined) item.badge = saved.badge;
+            if (saved.desc !== undefined) item.desc = saved.desc;
+            if (saved.customLoc !== undefined) item.customLoc = saved.customLoc;
+            if (saved.deleted) {
+              item.deleted = true;
+              item.obj.visible = false;
+            } else if (!item.isRoomShell) {
+              item.deleted = false;
+              item.obj.visible = true;
+            }
+            if (!item.isRoomShell && saved.pos) {
+              item.obj.position.set(saved.pos.x, saved.pos.y, saved.pos.z);
+            }
+            if (!item.isRoomShell && saved.rotY !== undefined) {
+              item.obj.rotation.y = saved.rotY;
+            }
+            if (!item.isRoomShell && saved.dimCm) {
+              applyItemDimensionsCm(key, saved.dimCm.w, saved.dimCm.d, saved.dimCm.h);
+            }
+          });
+          rebuildClickableList();
+          renderQuickList();
+        }
+        if (selectedItemKey && ITEM_CATALOG[selectedItemKey] && !ITEM_CATALOG[selectedItemKey].deleted) {
+          openInfoCard(selectedItemKey);
+        }
+        return true;
+      }
+
+      icBtnSave.addEventListener('click', () => saveEditorState(false));
+      btnSaveAll.addEventListener('click', () => saveEditorState(false));
+
+      btnExportJson.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(collectEditorState(), null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'ruang-pop-3d-layout.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('File JSON layout diunduh.');
+      });
+
+      inputImportJson.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            applyEditorState(parsed);
+            saveEditorState(true);
+            showToast('Layout JSON berhasil diimpor & disimpan.');
+          } catch {
+            showToast('File JSON tidak valid.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      btnResetData.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        window.location.reload();
+      });
 
       function toggleStandMode() {
         standMode = standMode === 'unit' ? 'L' : 'unit';
@@ -1726,11 +2905,18 @@
         btnStandMode.classList.toggle('active', standMode === 'L');
         rebuildStands();
         showToast(standMode === 'L' ? 'Dudukan berubah menjadi rangka Letter-L menyatu.' : 'Dudukan kembali menjadi per unit terpisah.');
-        if (selectedItemKey === 'el') openInfoCard('el');
+        if (selectedItemKey === 'el' || (selectedItemKey && selectedItemKey.startsWith('dudukan'))) openInfoCard(selectedItemKey);
       }
 
-      // Map clickable meshes back to catalog key
-      const clickableItems = Object.entries(ITEM_CATALOG).map(([key, item]) => ({ key, obj: item.obj }));
+      // Auto-load saved state on startup if present
+      try {
+        const rawSaved = localStorage.getItem(STORAGE_KEY);
+        if (rawSaved) {
+          applyEditorState(JSON.parse(rawSaved));
+          resolvePhysics();
+          showToast('Perubahan tersimpan dimuat.');
+        }
+      } catch (e) {}
 
 
       // --- Smooth Orbit Controls ---
@@ -1772,10 +2958,45 @@
         dom.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 1) {
-          controls.isDragging = true;
-          controls.button = e.button;
           controls.lastX = e.clientX; controls.lastY = e.clientY;
           controls.downX = e.clientX; controls.downY = e.clientY;
+          controls.button = e.button;
+
+          // If Edit Mode is ON and left-clicking a movable item, start dragging it on invisible grid
+          if (editMode && e.button === 0) {
+            const rect = dom.getBoundingClientRect();
+            pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointerNDC, activeCam);
+
+            let hitKey = null;
+            let bestDist = Infinity;
+            clickableItems.forEach(({ key, obj }) => {
+              const item = ITEM_CATALOG[key];
+              if (!item || item.isRoomShell || item.deleted) return;
+              let cur = obj, vis = true;
+              while (cur) { if (!cur.visible) { vis = false; break; } cur = cur.parent; }
+              if (!vis) return;
+              const hits = raycaster.intersectObject(obj, true);
+              if (hits.length > 0 && hits[0].distance < bestDist) {
+                bestDist = hits[0].distance;
+                hitKey = key;
+              }
+            });
+
+            if (hitKey) {
+              isDraggingItem = true;
+              controls.isDragging = false;
+              openInfoCard(hitKey);
+              const itemObj = ITEM_CATALOG[hitKey].obj;
+              dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), itemObj.position);
+              if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+                dragOffset.subVectors(itemObj.position, dragIntersect);
+              }
+              return;
+            }
+          }
+          controls.isDragging = true;
         }
       });
 
@@ -1791,6 +3012,25 @@
             else controls.targetSpherical.radius = Math.max(3.6, Math.min(18, controls.targetSpherical.radius * (1 - delta)));
           }
           lastPinchDist = dist;
+          return;
+        }
+        if (isDraggingItem && selectedItemKey && ITEM_CATALOG[selectedItemKey] && !ITEM_CATALOG[selectedItemKey].isRoomShell) {
+          const rect = dom.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, activeCam);
+          if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+            const targetObj = ITEM_CATALOG[selectedItemKey].obj;
+            const rawXCm = (dragIntersect.x + dragOffset.x) * 100;
+            const rawZCm = (dragIntersect.z + dragOffset.z) * 100;
+            const snappedXCm = snapValCm(rawXCm);
+            const snappedZCm = snapValCm(rawZCm);
+            targetObj.position.x = Math.max(-HX - 2, Math.min(HX + 2, snappedXCm / 100));
+            targetObj.position.z = Math.max(-HZ - 2, Math.min(HZ + 2, snappedZCm / 100));
+            icEditPX.value = Math.round(targetObj.position.x * 100);
+            icEditPZ.value = Math.round(targetObj.position.z * 100);
+            selectionBox.setFromObject(targetObj);
+          }
           return;
         }
         if (!controls.isDragging) return;
@@ -1838,7 +3078,16 @@
           raycaster.setFromCamera(pointerNDC, activeCam);
           let foundKey = null;
           let bestDist = Infinity;
+          function isObjVisible(node) {
+            let cur = node;
+            while (cur) {
+              if (!cur.visible) return false;
+              cur = cur.parent;
+            }
+            return true;
+          }
           clickableItems.forEach(({ key, obj }) => {
+            if (!isObjVisible(obj)) return;
             const hits = raycaster.intersectObject(obj, true);
             if (hits.length > 0 && hits[0].distance < bestDist) {
               bestDist = hits[0].distance;
@@ -1846,14 +3095,20 @@
             }
           });
           if (foundKey) {
-            if (foundKey === 'door') toggleDoor();
-            if (foundKey === 'ac1' || foundKey === 'ac2') toggleAC();
+            if (!editMode && foundKey === 'door') toggleDoor();
+            if (!editMode && (foundKey === 'ac1' || foundKey === 'ac2')) toggleAC();
             openInfoCard(foundKey);
           }
         }
         pointers.delete(e.pointerId);
         if (pointers.size < 2) lastPinchDist = null;
-        if (pointers.size === 0) controls.isDragging = false;
+        if (pointers.size === 0) {
+          if (isDraggingItem && selectedItemKey) {
+            resolvePhysics(selectedItemKey);
+          }
+          controls.isDragging = false;
+          isDraggingItem = false;
+        }
       });
       dom.addEventListener('pointercancel', (e) => {
         pointers.delete(e.pointerId);
