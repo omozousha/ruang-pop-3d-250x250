@@ -336,6 +336,7 @@
         <h3 class="text-[10px] font-semibold uppercase tracking-wider text-[#8a655e] mb-2">Tambah Item ke Ruangan</h3>
         <select id="sel-add-item" class="w-full px-2.5 py-2 rounded-xl text-xs font-medium border border-[#9a5628]/25 bg-white/85 text-[#4c2e2b] outline-none cursor-pointer">
           <option value="open_rack_2post">Open Rack 2-Post + Duct Kosongan (50×70×200 cm)</option>
+          <option value="rack_nokia">Rack Nokia Kosongan (30×60×220 cm)</option>
           <option value="rack_open">Rack Open Frame (52×44×156 cm)</option>
           <option value="cabinet">Rack Cabinet Tertutup (60×50×160 cm)</option>
           <option value="dudukan">Dudukan Besi Hollow (60×50×24 cm)</option>
@@ -2186,8 +2187,6 @@
       const inputImportJson = document.getElementById('input-import-json');
       const btnResetData = document.getElementById('btn-reset-data');
       const selGrid = document.getElementById('sel-grid');
-      const btnStandMode = document.getElementById('btn-stand-mode');
-      const selLayout = document.getElementById('sel-layout');
       const editModeBadge = document.getElementById('edit-mode-badge');
       const selAddItem = document.getElementById('sel-add-item');
       const btnAddItem = document.getElementById('btn-add-item');
@@ -2196,6 +2195,8 @@
       const roomDInput = document.getElementById('room-d-cm');
       const roomHInput = document.getElementById('room-h-cm');
       const roomTInput = document.getElementById('room-t-cm');
+      const btnStandMode = document.getElementById('btn-stand-mode');
+      const selLayout = document.getElementById('sel-layout');
 
       let clickableItems = [];
       function rebuildClickableList() {
@@ -2660,6 +2661,85 @@
             badge: 'Open Rack · Kosongan',
             desc: 'Open rack 2-post 19 inci kosongan dengan lubang mounting cage-nut sepanjang tiang hitam, kaki lantai berflensa, serta cable duct abu-abu berlubang di sisi kiri dan kanan.',
             dimCm: { w: 50, d: 70, h: 200 }
+          };
+        } else if (type === 'rack_nokia') {
+          // Empty Nokia ETSI Telecom Rack (30 cm deep x 60 cm wide x 220 cm tall, per reference photo)
+          const D = 0.30; // Panjang / kedalaman (X) = 30 cm
+          const W = 0.60; // Lebar muka (Z) = 60 cm
+          const H = 2.20; // Tinggi (Y) = 220 cm
+          const SIDE_T = 0.022;
+          const BACK_T = 0.018;
+          const TOP_H = 0.095;
+          const BOT_H = 0.075;
+
+          const sideGrayMat = new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.50, metalness: 0.25 });
+          const frontTrimMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.42, metalness: 0.32 });
+          const darkInteriorMat = new THREE.MeshStandardMaterial({ color: 0x35393f, roughness: 0.68, metalness: 0.20 });
+          const darkFrameMat = new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.58, metalness: 0.35 });
+
+          // Perforated vertical inner ETSI mounting rail texture
+          const railHoleTex = makeCanvasTex(32, 512, (ctx, w, h) => {
+            ctx.fillStyle = '#3a3e45';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#15181c';
+            for (let y = 10; y < h - 10; y += 14) {
+              ctx.fillRect(9, y, 14, 5);
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+            ctx.fillRect(0, 0, 2, h);
+          });
+          const railMat = new THREE.MeshStandardMaterial({ map: railHoleTex, roughness: 0.52, metalness: 0.55 });
+
+          // Left & right light-gray outer side panels
+          [-W / 2 + SIDE_T / 2, W / 2 - SIDE_T / 2].forEach((pz) => {
+            g.add(createBox(D, H, SIDE_T, sideGrayMat, 0, H / 2, pz, true, true));
+            // Slim light-gray front vertical pillar trim facing +X
+            g.add(createBox(0.024, H, 0.026, frontTrimMat, D / 2 - 0.012, H / 2, pz, true, true));
+          });
+
+          // Dark charcoal solid back panel
+          g.add(createBox(BACK_T, H - 0.01, W - SIDE_T * 2, darkInteriorMat, -D / 2 + BACK_T / 2, H / 2, 0, true, true));
+
+          // Dark charcoal top roof & front header fascia
+          g.add(createBox(D, 0.026, W - SIDE_T * 2, darkFrameMat, 0, H - 0.013, 0, true, true));
+          g.add(createBox(0.026, TOP_H, W - SIDE_T * 2, darkFrameMat, D / 2 - 0.013, H - TOP_H / 2, 0, true, true));
+
+          // Crisp white NOKIA wordmark on upper-right corner of top dark fascia (matches reference photo)
+          const nokiaTex = makeCanvasTex(256, 64, (ctx, w, h) => {
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = '#e8ebef';
+            ctx.font = '800 34px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('NOKIA', w - 18, h / 2 + 2);
+          });
+          const nokiaLogo = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.18, 0.045),
+            new THREE.MeshBasicMaterial({ map: nokiaTex, transparent: true })
+          );
+          nokiaLogo.rotation.y = Math.PI / 2;
+          nokiaLogo.position.set(D / 2 + 0.002, H - TOP_H / 2, -W * 0.28);
+          g.add(nokiaLogo);
+
+          // Dark charcoal bottom base plate / plinth kickplate
+          g.add(createBox(D, BOT_H, W - SIDE_T * 2, darkFrameMat, 0, BOT_H / 2, 0, true, true));
+          // Two small yellow warning/grounding labels near bottom corners (like photo)
+          const warnMat = new THREE.MeshBasicMaterial({ color: 0xe6c83b });
+          [-W * 0.34, W * 0.34].forEach((lz) => {
+            g.add(createBox(0.004, 0.024, 0.022, warnMat, D / 2 + 0.002, BOT_H * 0.52, lz, false, false));
+          });
+
+          // Inner recessed vertical ETSI/19" steel mounting rails (left & right)
+          const railH = H - TOP_H - BOT_H;
+          [-W / 2 + SIDE_T + 0.016, W / 2 - SIDE_T - 0.016].forEach((rz) => {
+            g.add(createBox(0.022, railH, 0.018, railMat, D / 2 - 0.036, BOT_H + railH / 2, rz, false, false));
+          });
+
+          meta = {
+            label: `Rack Nokia #${customItemCounter}`,
+            badge: 'Rack · Kosongan',
+            desc: 'Kabinet open-front Nokia kosongan dengan panel samping abu-abu terang, interior & header/plinth hitam arang berlogo NOKIA, serta rel mounting vertikal di dalam (tanpa perangkat).',
+            dimCm: { w: 30, d: 60, h: 220 }
           };
         } else if (type === 'rack_open') {
           const W = 0.52, D = 0.44, H = 1.56, PT = 0.032;
