@@ -195,6 +195,15 @@
           </div>
         </div>
 
+        <!-- Replace item, same position -->
+        <div id="ic-replace-editor" class="bg-white/60 rounded-xl p-2 border border-[#9a5628]/15">
+          <div class="text-[9.5px] font-semibold uppercase tracking-wider text-[#8a655e] mb-1">Ganti Item (Posisi Sama)</div>
+          <div class="flex gap-1.5">
+            <select id="ic-replace-type" class="flex-1 min-w-0 px-1.5 py-1.5 rounded-lg border border-[#9a5628]/25 bg-white text-[#3a2321] text-[11px] outline-none focus:border-[#c84f63]"></select>
+            <button id="ic-btn-replace" type="button" title="Ganti item ini dengan item katalog terpilih, posisi & rotasi tetap" class="ctrl-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-600 text-white hover:bg-amber-700">Ganti</button>
+          </div>
+        </div>
+
         <div class="flex gap-1.5 pt-0.5">
           <button id="ic-btn-save" type="button" class="ctrl-btn flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Simpan</button>
           <button id="ic-btn-reset-item" type="button" class="ctrl-btn px-2 py-1.5 rounded-lg text-[11px] font-medium bg-white/80 text-[#4c2e2b] hover:bg-[#f7dfd3] border border-[#9a5628]/25" title="Kembalikan item ini ke ukuran & posisi awal">Reset</button>
@@ -2172,6 +2181,8 @@
       const icEditPZ = document.getElementById('ic-edit-pz');
       const icEditRot = document.getElementById('ic-edit-rot');
       const icBtnSave = document.getElementById('ic-btn-save');
+      const icReplaceType = document.getElementById('ic-replace-type');
+      const icBtnReplace = document.getElementById('ic-btn-replace');
       const icBtnDelete = document.getElementById('ic-btn-delete');
       const icBtnResetItem = document.getElementById('ic-btn-reset-item');
       const btnPhysics = document.getElementById('btn-physics');
@@ -2188,6 +2199,7 @@
       const editModeBadge = document.getElementById('edit-mode-badge');
       const selAddItem = document.getElementById('sel-add-item');
       const btnAddItem = document.getElementById('btn-add-item');
+      if (icReplaceType && selAddItem) icReplaceType.innerHTML = selAddItem.innerHTML;
       const btnApplyRoom = document.getElementById('btn-apply-room');
       const roomWInput = document.getElementById('room-w-cm');
       const roomDInput = document.getElementById('room-d-cm');
@@ -2510,6 +2522,39 @@
         closeInfoCard();
         saveEditorState(true);
         showToast(`Item "${deletedName}" dihapus & disimpan.`);
+      });
+
+      // Replace item with a catalogue item at the same position & rotation
+      icBtnReplace.addEventListener('click', () => {
+        if (!selectedItemKey) return;
+        const oldKey = selectedItemKey;
+        const old = ITEM_CATALOG[oldKey];
+        if (!old || old.deleted) return;
+        if (old.isRoomShell) {
+          showToast('Tembok/lantai ruangan tidak bisa diganti item katalog.');
+          return;
+        }
+        const type = icReplaceType ? icReplaceType.value : '';
+        if (!type) return;
+        const pos = old.obj.position.clone();
+        const rotY = old.obj.rotation.y;
+        const oldLabel = old.label;
+        const newKey = spawnCustomItem(type);
+        const item = ITEM_CATALOG[newKey];
+        item.obj.position.copy(pos);
+        item.obj.rotation.y = rotY;
+        if (DEFAULT_ITEM_SNAPSHOTS[newKey]) {
+          DEFAULT_ITEM_SNAPSHOTS[newKey].pos = { x: pos.x, y: pos.y, z: pos.z };
+          DEFAULT_ITEM_SNAPSHOTS[newKey].rotY = rotY;
+        }
+        old.deleted = true;
+        old.obj.visible = false;
+        rebuildClickableList();
+        renderQuickList();
+        resolvePhysics();
+        openInfoCard(newKey);
+        scheduleAutosave();
+        showToast(`"${oldLabel}" diganti menjadi "${item.label}" di posisi yang sama.`);
       });
 
       // Reset default PER ITEM
