@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026-12-24.12" />
+  <meta name="app-version" content="2026-12-24.13" />
   <title>Model 3D Ruang POP 250 cm × 250 cm</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1076,28 +1076,21 @@
       const acOut1Ref = createOutdoorAC(-0.53, 0.56);
       const acOut2Ref = createOutdoorAC(-0.53, 1.24);
 
-      // Insulated white hoses from INSIDE going straight to AC 1 Outdoor (lower) & AC 2 Outdoor (upper)
-      const hose1 = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.58, 1.56, wallExtZ + 0.01),
-        new THREE.Vector3(-0.58, 1.54, wallExtZ - 0.05),
-        new THREE.Vector3(-0.10, 1.48, wallExtZ - 0.05),
-        new THREE.Vector3(-0.08, 0.66, wallExtZ - 0.06),
-        new THREE.Vector3(-0.12, 0.48, wallExtZ - 0.16)
-      ]);
-      const hose1Mesh = new THREE.Mesh(new THREE.TubeGeometry(hose1, 24, 0.022, 10, false), acPipeMat);
-      hose1Mesh.castShadow = true;
-      roomGroup.add(hose1Mesh);
-
-      const hose2 = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.02, 1.56, wallExtZ + 0.01),
-        new THREE.Vector3(-0.02, 1.54, wallExtZ - 0.06),
-        new THREE.Vector3(-0.04, 1.32, wallExtZ - 0.07),
-        new THREE.Vector3(-0.08, 1.15, wallExtZ - 0.13),
-        new THREE.Vector3(-0.15, 1.15, wallExtZ - 0.17)
-      ]);
-      const hose2Mesh = new THREE.Mesh(new THREE.TubeGeometry(hose2, 22, 0.022, 10, false), acPipeMat);
-      hose2Mesh.castShadow = true;
-      roomGroup.add(hose2Mesh);
+      // AC hose stubs: short insulated pipe exiting indoor AC into wall and
+      // entering outdoor AC from wall (long run hidden inside wall)
+      function makeHoseGroup() {
+        const g = new THREE.Group();
+        const stubIn = new THREE.Mesh(new THREE.BufferGeometry(), acPipeMat);
+        const stubOut = new THREE.Mesh(new THREE.BufferGeometry(), acPipeMat);
+        stubIn.castShadow = true;
+        stubOut.castShadow = true;
+        g.add(stubIn);
+        g.add(stubOut);
+        roomGroup.add(g);
+        return g;
+      }
+      const hose1Mesh = makeHoseGroup();
+      const hose2Mesh = makeHoseGroup();
 
       // --- 6. THREE RACKS ALONG LEFT WALL (all flush & on black steel stands!) ---
       const rackGrayMat = new THREE.MeshStandardMaterial({ color: 0x8d918b, roughness: 0.62, metalness: 0.22 });
@@ -2465,21 +2458,34 @@
           const acIn = ITEM_CATALOG[inKey];
           const acOut = ITEM_CATALOG[outKey];
           if (!hose || !acIn || !acOut) return;
-          const mesh = hose.obj;
-          const off = mesh.position.clone();
+          const grp = hose.obj;
+          const off = grp.position.clone();
           const pIn = acIn.obj.position.clone();
           const pOut = acOut.obj.position.clone();
-          const mid = pIn.clone().lerp(pOut, 0.5).add(off).add(new THREE.Vector3(0, -0.12, 0));
-          const pts = [
-            pIn.clone().add(new THREE.Vector3(0, -0.02, -0.05)),
-            pIn.clone().lerp(mid, 0.45),
-            mid,
-            pOut.clone().lerp(mid, 0.35).add(new THREE.Vector3(0, 0.08, 0.05)),
-            pOut.clone().add(new THREE.Vector3(0.05, 0.05, 0.10))
+          // Indoor stub: exits side of indoor AC, bends neatly into wall behind it
+          const inStart = pIn.clone().add(new THREE.Vector3(0.30, -0.04, 0.02));
+          const inPts = [
+            inStart,
+            inStart.clone().add(new THREE.Vector3(0.10, -0.02, -0.04)).add(off),
+            inStart.clone().add(new THREE.Vector3(0.12, -0.03, -0.22)).add(off),
+            inStart.clone().add(new THREE.Vector3(0.12, -0.03, -0.38)).add(off)
           ].map((v) => v.sub(off));
-          mesh.geometry.dispose();
-          mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.022, 10, false);
-          mesh.visible = !hose.deleted && !acOut.deleted;
+          // Outdoor stub: comes out of wall, bends neatly into outdoor unit
+          const outEnd = pOut.clone().add(new THREE.Vector3(0.10, 0.02, 0.10));
+          const outPts = [
+            outEnd.clone().add(new THREE.Vector3(0.16, 0.10, 0.34)).add(off),
+            outEnd.clone().add(new THREE.Vector3(0.16, 0.08, 0.16)).add(off),
+            outEnd.clone().add(new THREE.Vector3(0.06, 0.03, 0.05)).add(off),
+            outEnd
+          ].map((v) => v.sub(off));
+          const [stubIn, stubOut] = grp.children;
+          stubIn.geometry.dispose();
+          stubIn.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inPts), 20, 0.022, 10, false);
+          stubOut.geometry.dispose();
+          stubOut.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outPts), 20, 0.022, 10, false);
+          grp.visible = !hose.deleted;
+          stubIn.visible = !acIn.deleted;
+          stubOut.visible = !acOut.deleted;
         });
       }
       if (icReplaceType && selAddItem) icReplaceType.innerHTML = selAddItem.innerHTML;
@@ -3458,7 +3464,7 @@
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
       const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
-      const APP_VERSION = '2026-12-24.12';
+      const APP_VERSION = '2026-12-24.13';
       let staleVersion = false;
       // Halaman versi lama (cache browser) tidak boleh menerbitkan setup acak.
       (async () => {
@@ -3767,6 +3773,7 @@
         } catch (err) {}
       })();
 
+      rebuildHoses();
       setTimeout(recordHistory, 1800);
 
       // Feedback after Reset Default reload
