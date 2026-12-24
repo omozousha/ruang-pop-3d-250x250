@@ -1848,6 +1848,8 @@
       let physicsEnabled = true; // Gravity & auto-stacking simulation
       let customItemCounter = 1;
       let isDraggingItem = false;
+      let dragStartPos = null;
+      let dragMoved = false;
       const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
       const dragIntersect = new THREE.Vector3();
       const dragOffset = new THREE.Vector3();
@@ -2972,6 +2974,7 @@
       function scheduleAutosave() {
         if (suppressAutosave) return;
         markCustomLayout();
+        try { localStorage.setItem(SYNC_DRAFT_KEY, '1'); } catch (err) {}
         editorDirty = true;
         clearTimeout(autosaveTimer);
         autosaveTimer = setTimeout(() => saveEditorState(true), 350);
@@ -2986,6 +2989,7 @@
       const SYNC_URL = 'https://ruang-pop-sync.opan-mozousha02.workers.dev/state';
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
+      const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
 
       async function cloudWrite(method, body) {
         let pw = null;
@@ -3024,7 +3028,10 @@
         const result = await cloudWrite('PUT', { state: collectEditorState() });
         setEditMode(false, true);
         if (result.ok) {
-          try { localStorage.setItem(SYNC_SEEN_KEY, String(result.updatedAt)); } catch (err) {}
+          try {
+            localStorage.setItem(SYNC_SEEN_KEY, String(result.updatedAt));
+            localStorage.removeItem(SYNC_DRAFT_KEY);
+          } catch (err) {}
           showToast('Tersimpan online — browser lain akan melihat hasil ini. Mode Edit selesai.');
         } else if (result.reason === 'cancelled') {
           showToast('Tersimpan di browser ini saja (simpan online dibatalkan). Mode Edit selesai.');
@@ -3162,6 +3169,7 @@
         clearTimeout(autosaveTimer);
         try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
         try { localStorage.removeItem(SYNC_SEEN_KEY); } catch (err) {}
+        try { localStorage.removeItem(SYNC_DRAFT_KEY); } catch (err) {}
         try { sessionStorage.setItem('ruang_pop_reset_toast', '1'); } catch (err) {}
         window.location.reload();
       });
@@ -3196,11 +3204,19 @@
           let seen = null;
           try { seen = localStorage.getItem(SYNC_SEEN_KEY); } catch (err) {}
           if (String(data.updatedAt) === seen) return;
+          let hasDraft = false;
+          try { hasDraft = localStorage.getItem(SYNC_DRAFT_KEY) === '1'; } catch (err) {}
+          if (hasDraft && !window.confirm('Ada hasil simpan online yang lebih baru, tapi browser ini punya editan yang belum diterbitkan. Muat versi online dan timpa editan browser ini?')) {
+            try { localStorage.setItem(SYNC_SEEN_KEY, String(data.updatedAt)); } catch (err) {}
+            showToast('Editan browser ini dipertahankan; versi online tidak dimuat.');
+            return;
+          }
           applyEditorState(data.state);
           resolvePhysics();
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
             localStorage.setItem(SYNC_SEEN_KEY, String(data.updatedAt));
+            localStorage.removeItem(SYNC_DRAFT_KEY);
           } catch (err) {}
           showToast('Hasil simpan online dimuat.');
         } catch (err) {}
@@ -3281,9 +3297,11 @@
 
             if (hitKey) {
               isDraggingItem = true;
+              dragMoved = false;
               controls.isDragging = false;
               openInfoCard(hitKey);
               const itemObj = ITEM_CATALOG[hitKey].obj;
+              dragStartPos = itemObj.position.clone();
               dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), itemObj.position);
               if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
                 dragOffset.subVectors(itemObj.position, dragIntersect);
@@ -3322,6 +3340,7 @@
             const snappedZCm = snapValCm(rawZCm);
             targetObj.position.x = Math.max(-HX - 2, Math.min(HX + 2, snappedXCm / 100));
             targetObj.position.z = Math.max(-HZ - 2, Math.min(HZ + 2, snappedZCm / 100));
+            if (dragStartPos && (Math.abs(targetObj.position.x - dragStartPos.x) > 0.001 || Math.abs(targetObj.position.z - dragStartPos.z) > 0.001)) dragMoved = true;
             icEditPX.value = Math.round(targetObj.position.x * 100);
             icEditPZ.value = Math.round(targetObj.position.z * 100);
             selectionBox.setFromObject(targetObj);
@@ -3398,12 +3417,14 @@
         pointers.delete(e.pointerId);
         if (pointers.size < 2) lastPinchDist = null;
         if (pointers.size === 0) {
-          if (isDraggingItem && selectedItemKey) {
+          if (isDraggingItem && selectedItemKey && dragMoved) {
             resolvePhysics(selectedItemKey);
             scheduleAutosave();
           }
           controls.isDragging = false;
           isDraggingItem = false;
+          dragMoved = false;
+          dragStartPos = null;
         }
       });
       dom.addEventListener('pointercancel', (e) => {
