@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026-12-24.16" />
+  <meta name="app-version" content="2026-12-24.17" />
   <title>Model 3D Ruang POP 250 cm × 250 cm</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -2465,13 +2465,12 @@
         };
         const bentStub = (center, wallDirVec, sideSign, dropY) => {
           const side = new THREE.Vector3(-wallDirVec.z, 0, wallDirVec.x).multiplyScalar(sideSign);
-          const start = center.clone().add(side.clone().multiplyScalar(0.26)).add(new THREE.Vector3(0, dropY, 0));
+          const start = center.clone().add(side.clone().multiplyScalar(0.20)).add(new THREE.Vector3(0, dropY, 0));
           return [
             start,
-            start.clone().add(side.clone().multiplyScalar(0.10)),
-            start.clone().add(side.clone().multiplyScalar(0.15)).add(wallDirVec.clone().multiplyScalar(0.10)),
-            start.clone().add(side.clone().multiplyScalar(0.16)).add(wallDirVec.clone().multiplyScalar(0.24)),
-            start.clone().add(side.clone().multiplyScalar(0.16)).add(wallDirVec.clone().multiplyScalar(0.38))
+            start.clone().add(side.clone().multiplyScalar(0.05)),
+            start.clone().add(side.clone().multiplyScalar(0.08)).add(wallDirVec.clone().multiplyScalar(0.05)),
+            start.clone().add(side.clone().multiplyScalar(0.09)).add(wallDirVec.clone().multiplyScalar(0.13))
           ];
         };
         [['hose1', 'ac1', 'acOut1'], ['hose2', 'ac2', 'acOut2']].forEach(([hoseKey, inKey, outKey]) => {
@@ -2485,9 +2484,9 @@
           const outPts = bentStub(acOut.obj.position.clone(), dominantDir(acOut.obj.position, true), 1, -0.10);
           const [stubIn, stubOut] = grp.children;
           stubIn.geometry.dispose();
-          stubIn.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inPts), 24, 0.024, 10, false);
+          stubIn.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inPts), 20, 0.02, 10, false);
           stubOut.geometry.dispose();
-          stubOut.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outPts), 24, 0.024, 10, false);
+          stubOut.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outPts), 20, 0.02, 10, false);
           grp.visible = !hose.deleted;
           stubIn.visible = !acIn.deleted;
           stubOut.visible = !acOut.deleted;
@@ -3469,7 +3468,7 @@
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
       const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
-      const APP_VERSION = '2026-12-24.16';
+      const APP_VERSION = '2026-12-24.17';
       let staleVersion = false;
       // Halaman versi lama (cache browser) tidak boleh menerbitkan setup acak.
       (async () => {
