@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="app-version" content="2026-12-24.5" />
   <title>Model 3D Ruang POP 250 cm × 250 cm</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -2435,6 +2436,10 @@
             const df = getCurrentRoomDimForShell('floor');
             ITEM_CATALOG.lantai.dim = formatDimCm(df.w, df.d, df.h);
           }
+        } else if (key === 'tray' || key === 'door') {
+          item.dimCm = { w: wCm, d: dCm, h: hCm };
+          item.dim = formatDimCm(wCm, dCm, hCm);
+          item.obj.scale.set(1, 1, 1);
         } else {
           if (!item.baseSize) item.baseSize = measureBaseSize(item.obj);
           const sx = (wCm / 100) / item.baseSize.x;
@@ -3121,6 +3126,21 @@
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
       const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
+      const APP_VERSION = '2026-12-24.5';
+      let staleVersion = false;
+      // Halaman versi lama (cache browser) tidak boleh menerbitkan setup acak.
+      (async () => {
+        try {
+          const res = await fetch(`${location.pathname}?vcheck=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) return;
+          const html = await res.text();
+          const m = html.match(/name="app-version" content="([^"]+)"/);
+          if (m && m[1] !== APP_VERSION) {
+            staleVersion = true;
+            showToast('Ada versi halaman yang lebih baru. Refresh halaman ini sebelum menyimpan online.');
+          }
+        } catch (err) {}
+      })();
 
       async function cloudWrite(method, body) {
         let pw = null;
@@ -3156,7 +3176,31 @@
 
       async function handleSaveAndFinish() {
         saveEditorState(true);
-        const result = await cloudWrite('PUT', { state: collectEditorState() });
+        if (staleVersion) {
+          setEditMode(false, true);
+          showToast('Tersimpan di browser ini saja. Refresh halaman (versi baru) lalu klik Simpan lagi untuk online.');
+          return;
+        }
+        // Jangan timpa versi online yang lebih baru dari browser lain tanpa konfirmasi.
+        try {
+          const res = await fetch(SYNC_URL, { cache: 'no-store' });
+          const data = res.ok ? await res.json().catch(() => null) : null;
+          if (data && data.state && data.updatedAt) {
+            let seen = null;
+            try { seen = localStorage.getItem(SYNC_SEEN_KEY); } catch (err) {}
+            if (String(data.updatedAt) !== seen) {
+              const when = new Date(data.updatedAt).toLocaleString('id-ID');
+              if (!window.confirm(`Versi online sudah diperbarui dari browser lain (${when}) dan belum dimuat di browser ini. Timpa versi online itu dengan setup browser ini?`)) {
+                setEditMode(false, true);
+                showToast('Tersimpan di browser ini saja; versi online tidak ditimpa. Refresh untuk memuat versi online.');
+                return;
+              }
+            }
+          }
+        } catch (err) {}
+        const stateToPublish = collectEditorState();
+        stateToPublish.appVersion = APP_VERSION;
+        const result = await cloudWrite('PUT', { state: stateToPublish });
         setEditMode(false, true);
         if (result.ok) {
           try {
@@ -3258,7 +3302,15 @@
               item.obj.visible = true;
             }
             if (!item.isRoomShell && saved.pos) {
-              item.obj.position.set(saved.pos.x, saved.pos.y, saved.pos.z);
+              const clamp = (v, lo, hi, fallback) => {
+                const n = Number(v);
+                return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+              };
+              item.obj.position.set(
+                clamp(saved.pos.x, -ROOM_W, ROOM_W, item.obj.position.x),
+                clamp(saved.pos.y, 0, WALL_H, item.obj.position.y),
+                clamp(saved.pos.z, -ROOM_D, ROOM_D, item.obj.position.z)
+              );
             }
             if (!item.isRoomShell && saved.rotY !== undefined) {
               item.obj.rotation.y = saved.rotY;
