@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="2026-12-24.6" />
+  <meta name="app-version" content="2026-12-24.7" />
   <title>Model 3D Ruang POP 250 cm × 250 cm</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1651,6 +1651,14 @@
       selectionBox.material.transparent = true;
       selectionBox.material.opacity = 0.85;
       scene.add(selectionBox);
+      function setSelectionBox(obj) {
+        const hidden = [];
+        obj.traverse((child) => {
+          if (acAirflows.includes(child) && child.visible) { child.visible = false; hidden.push(child); }
+        });
+        selectionBox.setFromObject(obj);
+        hidden.forEach((child) => { child.visible = true; });
+      }
 
       // Multi-select (Shift+klik): set berisi semua item terpilih, selectedItemKey = item utama
       const multiSelectedKeys = new Set();
@@ -2259,7 +2267,7 @@
           if (typeof icEditPY !== 'undefined' && icEditPY && document.activeElement !== icEditPY) {
             icEditPY.value = Math.round(selItem.obj.position.y * 100);
           }
-          selectionBox.setFromObject(selItem.obj);
+          setSelectionBox(selItem.obj);
         }
       }
 
@@ -2448,6 +2456,10 @@
             const df = getCurrentRoomDimForShell('floor');
             ITEM_CATALOG.lantai.dim = formatDimCm(df.w, df.d, df.h);
           }
+        } else if (key === 'ac1' || key === 'ac2') {
+          item.obj.scale.set((dCm / 100) / 0.18, (hCm / 100) / 0.24, (wCm / 100) / 0.68);
+          item.dimCm = { w: wCm, d: dCm, h: hCm };
+          item.dim = formatDimCm(wCm, dCm, hCm);
         } else if (key === 'tray' || key === 'door') {
           item.dimCm = { w: wCm, d: dCm, h: hCm };
           item.dim = formatDimCm(wCm, dCm, hCm);
@@ -2466,7 +2478,7 @@
           item.dim = formatDimCm(wCm, dCm, hCm);
         }
         icDim.textContent = item.dim;
-        selectionBox.setFromObject(item.obj);
+        setSelectionBox(item.obj);
       }
 
       function setEditMode(active, silent = false) {
@@ -2532,7 +2544,7 @@
 
         infoCard.classList.remove('hidden');
         hintChip.classList.add('sm:hidden');
-        selectionBox.setFromObject(item.obj);
+        setSelectionBox(item.obj);
         selectionBox.visible = true;
         refreshMultiSelection();
       }
@@ -2645,7 +2657,7 @@
           item.obj.rotation.y = nrot;
           icEditPX.value = Math.round(nx * 100);
           icEditPZ.value = Math.round(nz * 100);
-          selectionBox.setFromObject(item.obj);
+          setSelectionBox(item.obj);
           resolvePhysics(selectedItemKey);
           scheduleAutosave();
         });
@@ -3159,7 +3171,7 @@
       const SYNC_PW_KEY = 'ruang_pop_sync_password';
       const SYNC_SEEN_KEY = 'ruang_pop_cloud_seen';
       const SYNC_DRAFT_KEY = 'ruang_pop_draft_dirty';
-      const APP_VERSION = '2026-12-24.6';
+      const APP_VERSION = '2026-12-24.7';
       let staleVersion = false;
       // Halaman versi lama (cache browser) tidak boleh menerbitkan setup acak.
       (async () => {
@@ -3612,7 +3624,7 @@
             }
             icEditPX.value = Math.round(targetObj.position.x * 100);
             icEditPZ.value = Math.round(targetObj.position.z * 100);
-            selectionBox.setFromObject(targetObj);
+            setSelectionBox(targetObj);
           }
           return;
         }
@@ -3865,7 +3877,7 @@
         }
 
         if (selectionBox.visible && selectedItemKey && ITEM_CATALOG[selectedItemKey]) {
-          selectionBox.setFromObject(ITEM_CATALOG[selectedItemKey].obj);
+          setSelectionBox(ITEM_CATALOG[selectedItemKey].obj);
         }
         updateCameraTransform();
         renderer.render(scene, activeCam);
