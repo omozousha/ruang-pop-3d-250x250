@@ -1855,7 +1855,7 @@
         }
       };
 
-      function rebuildStands() {
+      function rebuildStands(preservePositions = false) {
         const cfg = LAYOUTS[currentLayout];
         clearGroup(lStandLayer);
         if (standMode === 'L') {
@@ -1865,6 +1865,7 @@
         } else {
           lStandLayer.visible = false;
           standsLayer.visible = true;
+          if (preservePositions) return;
           otbStand.position.set(cfg.otb.x, 0, cfg.otb.z);
           otbStand.rotation.y = cfg.otb.rot;
           dwdmStand.position.set(cfg.dwdm.x, 0, cfg.dwdm.z);
@@ -1880,16 +1881,33 @@
 
       LAYOUTS.custom = { ...LAYOUTS['1'], name: 'Layout Custom (Hasil Edit)', note: 'Posisi hasil editan sendiri; layout rekomendasi tidak terganggu.' };
 
+      let customLayoutSnapshot = null;
       function applyLayout(layoutKey, silent = false) {
         if (layoutKey === 'custom') {
           currentLayout = 'custom';
           showCustomLayoutOption();
           if (selLayout) selLayout.value = 'custom';
+          if (customLayoutSnapshot) {
+            const snap = customLayoutSnapshot;
+            customLayoutSnapshot = null;
+            applyEditorState(snap);
+            currentLayout = 'custom';
+            if (selLayout) selLayout.value = 'custom';
+          }
           if (!silent) showToast('Layout Custom (Hasil Edit) — posisi hasil editan sendiri.');
           return;
         }
+        if (currentLayout === 'custom') {
+          customLayoutSnapshot = collectEditorState();
+          customLayoutSnapshot.currentLayout = 'custom';
+          delete customLayoutSnapshot.customSnapshot;
+        }
         currentLayout = layoutKey;
         const cfg = LAYOUTS[layoutKey];
+        resetBuiltinsToDefault();
+        Object.values(ITEM_CATALOG).forEach((item) => {
+          if (item.isCustom) { item.deleted = true; item.obj.visible = false; }
+        });
 
         otbGroup.position.set(cfg.otb.x, OTB_SH, cfg.otb.z);
         otbGroup.rotation.y = cfg.otb.rot;
@@ -1908,7 +1926,11 @@
         ac2IndoorRef.rotation.y = cfg.ac2.rot;
 
         rebuildStands();
-        if (selectedItemKey) openInfoCard(selectedItemKey);
+        rebuildClickableList();
+        renderQuickList();
+        refreshMultiSelection();
+        if (selectedItemKey && ITEM_CATALOG[selectedItemKey] && !ITEM_CATALOG[selectedItemKey].deleted) openInfoCard(selectedItemKey);
+        else if (selectedItemKey) closeInfoCard();
         if (!silent) showToast(`${cfg.name} — ${cfg.note}`);
       }
 
@@ -2459,7 +2481,7 @@
           standMode = 'unit';
           btnStandMode.textContent = 'Dudukan: Per Unit';
           btnStandMode.classList.remove('active');
-          rebuildStands();
+          rebuildStands(currentLayout === 'custom');
           showToast(`Mode diubah ke Per Unit untuk menampilkan ${item.label}.`);
         }
         selectedItemKey = key;
@@ -3039,6 +3061,7 @@
         });
         return {
           version: 1,
+          customSnapshot: customLayoutSnapshot,
           room: { w: ROOM_W, d: ROOM_D, h: WALL_H, t: WALL_T },
           gridStepCm,
           physicsEnabled,
@@ -3075,6 +3098,7 @@
         showCustomLayoutOption();
         if (currentLayout !== 'custom') {
           currentLayout = 'custom';
+          customLayoutSnapshot = null;
           if (selLayout) selLayout.value = 'custom';
         }
       }
@@ -3147,8 +3171,27 @@
         }
       }
 
+      function resetBuiltinsToDefault() {
+        Object.entries(ITEM_CATALOG).forEach(([key, item]) => {
+          if (item.isCustom || item.isRoomShell) return;
+          const snap = DEFAULT_ITEM_SNAPSHOTS[key];
+          if (!snap) return;
+          item.label = snap.label;
+          item.badge = snap.badge;
+          item.desc = snap.desc;
+          item.customLoc = snap.customLoc;
+          item.deleted = false;
+          item.obj.visible = true;
+          item.obj.position.set(snap.pos.x, snap.pos.y, snap.pos.z);
+          item.obj.rotation.y = snap.rotY;
+          if (snap.dimCm) applyItemDimensionsCm(key, snap.dimCm.w, snap.dimCm.d, snap.dimCm.h);
+        });
+      }
+
       function applyEditorState(data) {
         if (!data || typeof data !== 'object') return false;
+        customLayoutSnapshot = data.customSnapshot || null;
+        if (customLayoutSnapshot) showCustomLayoutOption();
         if (data.room) {
           ROOM_W = Math.max(1.2, Number(data.room.w) || 2.5);
           ROOM_D = Math.max(1.2, Number(data.room.d) || 2.5);
@@ -3178,11 +3221,20 @@
           standMode = data.standMode;
           btnStandMode.textContent = standMode === 'L' ? 'Dudukan: Letter-L' : 'Dudukan: Per Unit';
           btnStandMode.classList.toggle('active', standMode === 'L');
-          rebuildStands();
+          rebuildStands(true);
         }
         if (data.customItemCounter) customItemCounter = Number(data.customItemCounter) || 1;
 
         if (data.items) {
+          // Penggantian penuh, bukan merge: bawaan kembali ke default dulu,
+          // item custom lokal yang tidak ada di data masuk disembunyikan.
+          resetBuiltinsToDefault();
+          Object.entries(ITEM_CATALOG).forEach(([key, item]) => {
+            if (item.isCustom && !data.items[key]) {
+              item.deleted = true;
+              item.obj.visible = false;
+            }
+          });
           Object.entries(data.items).forEach(([key, saved]) => {
             if (!ITEM_CATALOG[key] && saved.isCustom && saved.templateType) {
               spawnCustomItem(saved.templateType, { key, ...saved });
@@ -3217,7 +3269,8 @@
           });
           rebuildClickableList();
           renderQuickList();
-          rebuildStands();
+          rebuildStands(true);
+          refreshMultiSelection();
         }
         if (selectedItemKey && ITEM_CATALOG[selectedItemKey] && !ITEM_CATALOG[selectedItemKey].deleted) {
           openInfoCard(selectedItemKey);
@@ -3285,7 +3338,7 @@
         standMode = standMode === 'unit' ? 'L' : 'unit';
         btnStandMode.textContent = standMode === 'L' ? 'Dudukan: Letter-L' : 'Dudukan: Per Unit';
         btnStandMode.classList.toggle('active', standMode === 'L');
-        rebuildStands();
+        rebuildStands(currentLayout === 'custom');
         scheduleAutosave();
         showToast(standMode === 'L' ? 'Dudukan berubah menjadi rangka Letter-L menyatu.' : 'Dudukan kembali menjadi per unit terpisah.');
         if (selectedItemKey === 'el' || (selectedItemKey && selectedItemKey.startsWith('dudukan'))) openInfoCard(selectedItemKey);
@@ -3296,7 +3349,6 @@
         const rawSaved = localStorage.getItem(STORAGE_KEY);
         if (rawSaved) {
           applyEditorState(JSON.parse(rawSaved));
-          resolvePhysics();
           showToast('Perubahan tersimpan dimuat.');
         }
       } catch (e) {}
@@ -3319,7 +3371,6 @@
             return;
           }
           applyEditorState(data.state);
-          resolvePhysics();
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
             localStorage.setItem(SYNC_SEEN_KEY, String(data.updatedAt));
